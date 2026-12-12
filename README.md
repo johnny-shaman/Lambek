@@ -33,6 +33,7 @@ smallest hand-translated example.
 
 ## License
 
-Lambek is developed under the Sign Language License. Proving mathematics
-with it is free, support included; industrial reliance is licensed through
-the Sign side. See `docs/license-model.md`.
+Lambek is developed under the Sign Language License. Use without support
+is free for everyone; proving mathematics is free, support included;
+industrial support is licensed through the Sign side.
+See `docs/license-model.md`.
