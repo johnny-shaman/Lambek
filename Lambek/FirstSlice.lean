@@ -1,10 +1,19 @@
 -- Lambek, first slice (hand-translated, 2026-12-12)
 -- Partiality is received by `Part` (decided). Presence is the proposition
 -- `Part.Dom` itself.
--- Note: Lean is not installed in the current environment yet, so this file
--- has not been kernel-checked.
-
 namespace Lambek
+
+/-- `Part` is not in Lean core (it lives in Batteries/Mathlib), so the
+    first slice defines the same structure locally: a domain proposition
+    and a getter defined on it. -/
+structure Part (α : Type) where
+  Dom : Prop
+  get : Dom → α
+
+def Part.some {α : Type} (a : α) : Part α := ⟨True, fun _ => a⟩
+
+def Part.map {α β : Type} (x : Part α) (f : α → β) : Part β :=
+  ⟨x.Dom, fun h => f (x.get h)⟩
 
 /-- A Sign value of type `T` is a Lean `Part ⟦T⟧`.
     Being present is the proposition `Dom`. -/
