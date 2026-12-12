@@ -30,3 +30,9 @@ Speed does not matter here. A proof only has to be right.
 Just started, deliberately slowly. See `docs/lean-mapping.md` for the first
 draft of the Sign → Lean mapping, and `Lambek/FirstSlice.lean` for the
 smallest hand-translated example.
+
+## License
+
+Lambek is developed under the Sign Language License. Proving mathematics
+with it is free, support included; industrial reliance is licensed through
+the Sign side. See `docs/license-model.md`.
