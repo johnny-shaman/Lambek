@@ -1,1 +1,32 @@
 # Lambek
+
+A theorem-proving system written in [Sign](https://github.com/johnny-shaman/Sign).
+
+In Sign, a proposition and its proof are the same text. What distinguishes
+them is the reading: read as a proof, the text is the proof. Sign programs
+form a regular language over the Lambek category — the set of texts a finite
+recognizer accepts and the set of normal forms of morphisms coincide, in both
+directions. Reading is therefore already normalization, and already proof
+checking.
+
+Lambek takes this seriously as a proof assistant:
+
+- **Front end**: Sign itself. No separate proof language, no tactic language
+  bolted on. You write Sign; read as a proof, it is one.
+- **Back end**: transpilation to [Lean](https://lean-lang.org/), whose kernel
+  checks the result. Execution goes to LLVM; proof goes to Lean. Two exits
+  from the same text.
+- **Partiality**: `!_` (absence) and presence are received by Lean's `Part`.
+  Being present is the proposition `Part.Dom` itself.
+- **Trust boundary**: whatever the type ledger (`*.st`) leaves open — a `?`,
+  a human-written assertion, the outside of IO — becomes a Lean `axiom`.
+  `#print axioms` then audits the whole boundary at once. The danger stays
+  visible, in the ledger and in the proof alike.
+
+Speed does not matter here. A proof only has to be right.
+
+## Status
+
+Just started, deliberately slowly. See `docs/lean-mapping.md` for the first
+draft of the Sign → Lean mapping, and `Lambek/FirstSlice.lean` for the
+smallest hand-translated example.

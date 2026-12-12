@@ -1,0 +1,67 @@
+# Lambek: mapping Sign to Lean (draft, 2026-12-12)
+
+Premise: in Sign, a proposition and its proof are the same text; the
+distinction lives in the reading — "read as a proof". The back end is
+transpilation to Lean. Speed is irrelevant. We proceed slowly.
+
+## Units
+
+- One file = one scope → one Lean namespace / module.
+- One definition → one Lean declaration (`def` or `theorem`). The left of `?`
+  in `*.st` (the mouth) is the hypothesis / domain, the right is the
+  conclusion / codomain, and the body is the proof term itself.
+
+```
+-- *.st:  f : left ? right      the body, read as a proof
+def f : ⟦left⟧ → ⟦right⟧ := ⟦body⟧
+```
+
+## Mapping table (first draft)
+
+| Sign | Lean | Notes |
+|---|---|---|
+| `!_` (absence) | `Part ⟦T⟧` with empty domain (`Dom = False`) | present = the proposition `⟦e⟧.Dom` itself |
+| a present value | `Part.some x` | the value is the proof that an inhabitant exists |
+| product `a , b` | `Prod` | per-factor records become nested `Prod` |
+| coproduct | `Sum` | |
+| list / cons | `List` | whether the terminator is `[]` or absence: to decide |
+| function `?` | `→` (Pi type) | the shape of the mouth is the shape of the argument |
+| `$` (delay) | `Unit → α`, or just `α` on the proof side | delay is an execution concern; read as a proof it may vanish |
+| `@` (force) | application | |
+| `A` (open slot) | close to `∀ α` | one slot of the ledger left open |
+| `?` (unresolved) / human assertion | a Lean `axiom` declaration | `#print axioms` audits the trust boundary as-is |
+| IO (the outside of `#` / `@`) | `axiom` / opaque | the outside world can only be posited, as an axiom |
+| `==` (deep equality of data) | Lean `=` | equality of contents, not of type identity |
+
+## Two large decisions
+
+### 1. Encoding partiality — decided: `Part`
+
+Lean only admits total functions, so Sign's recursion and `!_` need a home.
+
+- Option A: `Option` + fuel. Computable, checkable by `#eval`, continuous
+  with the countdown form. Proofs take the shape "present, given enough fuel".
+- Option B: `Part α`, Lean's standard partial value. Being defined is itself
+  a proposition. Not computable, but the most direct reading as a proof.
+
+**Decision (2026-12-12): Option B, `Part`.**
+Presence is the proposition `Part.Dom` itself; `!_` is a `Part` with empty
+domain. Consistent with the premise that neither speed nor computability
+is required.
+
+### 2. Where numbers go
+
+Execution puts pure numbers on the maximum-precision FPU. On the proof side:
+
+- `Float` is a poor proof citizen (thin axioms).
+- `ℚ` or `ℝ` closes mathematically. Integer-born things (addresses,
+  characters, bit words) belong on the `ℤ` / `UInt64` side.
+- The same reading split appears here: read as a proof, a number is a
+  mathematical number.
+
+## First step
+
+Hand-translate one smallest example, Sign → Lean, and pass it through the
+Lean kernel. Candidates: the identity `_`, or a partial application like
+`[+ 2]`. Once it passes, only the rows of the table actually used become
+"measured".
