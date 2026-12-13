@@ -59,6 +59,16 @@ Execution puts pure numbers on the maximum-precision FPU. On the proof side:
 - The same reading split appears here: read as a proof, a number is a
   mathematical number.
 
+## The spec reading is normative
+
+The transpiler follows the specification's reading, not any implementation's
+habit. Example (found 2026-12-13): in the spec, binary operators bind more
+strongly than application (application is tier 10.4, addition tier 13), so
+`f 3 + 1` reads as `f (3 + 1)`. An implementation that reads it as
+`(f 3) + 1` diverges from the spec, and the correctness direction exists
+precisely to catch that kind of divergence: the semantics in Lean is the
+spec's semantics, and the transpiler is proved against it.
+
 ## First step
 
 Hand-translate one smallest example, Sign → Lean, and pass it through the
