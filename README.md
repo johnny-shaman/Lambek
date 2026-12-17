@@ -40,6 +40,14 @@ its proof — stating it in Sign, in a form that reads, is already the
 derivation, and what remains open shows up as `!_` or as an axiom in the
 ledger, never as silence.
 
+```sign
+succ : [+ 1]
+succ 0 = 1
+```
+
+The equation is the proposition; reading the left-hand side normalizes
+it to `1`, and that reading is the proof. No tactic script follows.
+
 ## Status
 
 Just started, deliberately slowly. See `docs/lean-mapping.md` for the first
