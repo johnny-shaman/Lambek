@@ -85,6 +85,24 @@ strongly than application (application is tier 10.4, addition tier 13), so
 precisely to catch that kind of divergence: the semantics in Lean is the
 spec's semantics, and the transpiler is proved against it.
 
+## Coproduct resolution is a quantale
+
+Coproduct (adjacency) resolution depends on context, and the priority of
+contexts is ordered: function application is the weakest context, then
+adjacency itself (tier 11), ranges (12), comparisons (13), addition (14),
+up to `get` (18). Resolution can be interpreted in a quantale: contexts
+form a complete lattice under the priority order, composing contexts is
+the tensor, and resolution is the join. The load-bearing law is that
+tensor distributes over joins — resolving before composing and resolving
+after composing give the same answer. That distributivity is exactly
+what a missing resolution stage breaks: each site picks its own local
+priority, the picks disagree across compilation stages, and the
+self-hosting ladder escapes its fixpoint. In Lambek terms, the category
+of arrows is enriched over this quantale: an arrow carries a context
+weight, composition multiplies weights, and coproduct resolution joins
+them. (Noted 2026-12-18, when the missing resolution stage was found to
+be the reason the ladder would not close.)
+
 ## First step
 
 Hand-translate one smallest example, Sign → Lean, and pass it through the
