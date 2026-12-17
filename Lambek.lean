@@ -4,3 +4,4 @@ import Lambek.ThirdSlice
 import Lambek.FourthSlice
 import Lambek.FifthSlice
 import Lambek.SixthSlice
+import Lambek.SeventhSlice
