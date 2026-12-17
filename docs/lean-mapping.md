@@ -20,8 +20,9 @@ def f : ⟦left⟧ → ⟦right⟧ := ⟦body⟧
 
 | Sign | Lean | Notes |
 |---|---|---|
-| `!_` (absence) | `Part ⟦T⟧` with empty domain (`Dom = False`) | present = the proposition `⟦e⟧.Dom` itself |
-| a present value | `Part.some x` | the value is the proof that an inhabitant exists |
+| `!_` (absence) | `Value.void` inside `Part (Value ⟦T⟧)` | a known absence, once the computation has arrived |
+| a present value | `Part.some (Value.val x)` | arrival is `Dom`; the payload is inside |
+| non-arrival | `Part` with empty domain | strict: never arriving stays absent |
 | product `a , b` | `Prod` | per-factor records become nested `Prod` |
 | coproduct | `Sum` | |
 | list / cons | `List` | whether the terminator is `[]` or absence: to decide |
@@ -45,9 +46,24 @@ Lean only admits total functions, so Sign's recursion and `!_` need a home.
   a proposition. Not computable, but the most direct reading as a proof.
 
 **Decision (2026-12-12): Option B, `Part`.**
-Presence is the proposition `Part.Dom` itself; `!_` is a `Part` with empty
-domain. Consistent with the premise that neither speed nor computability
-is required.
+Presence is the proposition `Part.Dom` itself. Consistent with the premise
+that neither speed nor computability is required.
+
+**Refinement (2026-12-18): two layers.** `Part` alone would make arithmetic
+strict — one `!_` brings the whole computation down. That was tried before
+and hurt: it fights the binding law (`g !_ = g`) and the survival law
+(`7 + !_ = 7`; `!_` binds nothing, the operation stands on the present
+operands). So the Lean side also encodes the survival law, by keeping the
+layers apart:
+
+- `Part` outside, strict: a computation that never arrives stays absent.
+- `Value.void` inside: a known `!_`, with a decidable tag, so survival is
+  definable without classical logic (`Part.Dom` is a proposition and not
+  decidable in general).
+
+A Sign computation of type `T` is `Part (Value ⟦T⟧)`. Measured in
+`Lambek/SecondSlice.lean`: `[+ 2] !_ = 2`, `[+ 2] 5 = 7`, arrival preserved
+exactly, all with no axioms.
 
 ### 2. Where numbers go
 
