@@ -15,6 +15,14 @@ def succ : Arrow := Arrow.addN 1
 /-- `succ 0 = 1`, proved by computation alone. -/
 theorem succ_zero : evalArrow succ (lit 0) = lit 1 := rfl
 
+/-- The same proof with the rewrite made explicit:
+    `rw succ [+ 1]`, then compute. In Sign a name and its contents are
+    exchangeable (a definition is a snapshot), so whether the rewrite
+    is implicit or written out, it is the same proof. -/
+theorem succ_zero_rw : evalArrow succ (lit 0) = lit 1 := by
+  show evalArrow (Arrow.addN 1) (lit 0) = lit 1
+  rfl
+
 /-- The same proposition, emitted as Lean text. -/
 def emitSucc : String :=
   "def succ : Sign Int → Sign Int := " ++ emitArrow succ

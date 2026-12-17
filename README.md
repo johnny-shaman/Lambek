@@ -47,6 +47,11 @@ succ 0 = 1
 
 The equation is the proposition; reading the left-hand side normalizes
 it to `1`, and that reading is the proof. No tactic script follows.
+Even if a rewrite `rw succ [+ 1]` is happening implicitly — unfolding
+the name to its contents before computing — it is the same proof: in
+Sign a name and its contents are exchangeable, so making the rewrite
+explicit adds no step, it only spells out a reading that was already
+there.
 
 ## Status
 
