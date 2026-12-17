@@ -25,6 +25,12 @@ Lambek takes this seriously as a proof assistant:
 
 Speed does not matter here. A proof only has to be right.
 
+The goal is that any form of proof can be written. Not one preferred
+style — direct, by contradiction, by induction, by computation, by
+diagram — but every form, in the same text, with the reading deciding
+which form it is. A proof assistant that only admits one form of proof
+has mistaken its house style for logic.
+
 ## Status
 
 Just started, deliberately slowly. See `docs/lean-mapping.md` for the first
