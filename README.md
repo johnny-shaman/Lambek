@@ -31,6 +31,15 @@ diagram — but every form, in the same text, with the reading deciding
 which form it is. A proof assistant that only admits one form of proof
 has mistaken its house style for logic.
 
+For example: write the proposition you want to prove in Sign, and the
+answer already comes out as something proved in the sequent calculus.
+The context on the left of the turnstile is the mouths and the gathered
+sequence; composition of arrows is cut; reading the text normalizes the
+derivation. You do not first state a proposition and then go looking for
+its proof — stating it in Sign, in a form that reads, is already the
+derivation, and what remains open shows up as `!_` or as an axiom in the
+ledger, never as silence.
+
 ## Status
 
 Just started, deliberately slowly. See `docs/lean-mapping.md` for the first
