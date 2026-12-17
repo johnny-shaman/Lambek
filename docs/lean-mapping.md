@@ -88,9 +88,13 @@ spec's semantics, and the transpiler is proved against it.
 ## Coproduct resolution is a quantale
 
 Coproduct (adjacency) resolution depends on context, and the priority of
-contexts is ordered: function application is the weakest context, then
-adjacency itself (tier 11), ranges (12), comparisons (13), addition (14),
-up to `get` (18). Resolution can be interpreted in a quantale: contexts
+contexts is ordered. Function application binds weakest of all, inside
+the coproduct: the coproduct gathers first, application last. When the
+coproduct's object is a list, `push` / `unshift` / `concat` are products
+of the same layer — one monoid, one tier — so gathering a sequence and
+extending it are the same operation at the same strength, and only then
+does the weakest context, application, fire. Above adjacency (tier 11)
+sit ranges (12), comparisons (13), addition (14), up to `get` (18). Resolution can be interpreted in a quantale: contexts
 form a complete lattice under the priority order, composing contexts is
 the tensor, and resolution is the join. The load-bearing law is that
 tensor distributes over joins — resolving before composing and resolving
