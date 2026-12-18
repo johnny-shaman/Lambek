@@ -68,3 +68,10 @@ import Lambek.SixtySeventhSlice
 import Lambek.SixtyEighthSlice
 import Lambek.SixtyNinthSlice
 import Lambek.SeventiethSlice
+import Lambek.Library.LinearAlgebra
+import Lambek.Library.Complex
+import Lambek.Library.Graph
+import Lambek.Library.CommonMeadow
+import Lambek.Library.Knot
+import Lambek.Library.Q
+import Lambek.Library.Q2F
