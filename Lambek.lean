@@ -29,3 +29,4 @@ import Lambek.TwentyEighthSlice
 import Lambek.TwentyNinthSlice
 import Lambek.ThirtiethSlice
 import Lambek.ThirtyFirstSlice
+import Lambek.ThirtySecondSlice
