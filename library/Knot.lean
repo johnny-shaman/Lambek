@@ -1,9 +1,10 @@
-import Lambek.SixtyNinthSlice
+import Lambek.Library.Graph
 
 -- Lambek library 5: knots (2026-12-18)
--- A knot is a graph that closes on itself: crossings where one
--- strand passes over another. The diagram is a gathering of
--- arrows; Reidemeister moves are the rewrites that keep the knot.
+-- A knot is a graph that closes on itself, built by importing
+-- the simple graph library: crossings where one strand passes
+-- over another, on arrows from the graph. Reidemeister moves
+-- are the rewrites that keep the knot.
 namespace Lambek
 
 /-- A crossing: which strand passes over, and its sign. -/
@@ -41,5 +42,14 @@ theorem mirror_trefoil_writhe : writhe (mirror trefoil) = -3 := rfl
 
 #print axioms trefoil_writhe
 #print axioms mirror_trefoil_writhe
+
+/-- The trefoil as a graph: strands a→b→c→a close on themselves. -/
+def trefoilGraph : Graph :=
+  [⟨"a", "b"⟩, ⟨"b", "c"⟩, ⟨"c", "a"⟩]
+
+theorem trefoil_closes :
+    step trefoilGraph "a" = ["b"]
+      ∧ step trefoilGraph "c" = ["a"] := by
+  constructor <;> native_decide
 
 end Lambek
