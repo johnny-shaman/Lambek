@@ -25,6 +25,18 @@ Lambek takes this seriously as a proof assistant:
 
 Speed does not matter here. A proof only has to be right.
 
+The purpose behind Lambek is the common meadow: associativity,
+commutativity, distributivity, and the relations of negative, 0, 1
+— `x + (-x) = 0x`, not plain 0 — with the absorbing element and
+inverse `x * x^-1 = 1 + 0x^-1`, `(1 + 0x)^-1 = 1 + 0x` (a fixed
+point), `0^-1 = α`, `x + α = α`. This gives a bundle of rings;
+complex numbers carrying the absorbing element then handle every
+calculation. A fraction literal is where this becomes convenient:
+`3/4` written attached is born a fraction, `3 / 4` spaced is
+division evaluated, and `3/0 * 0 = 3` because the fraction is not
+crushed to an error first — the inverse cancels against the
+multiplication.
+
 The goal is that any form of proof can be written. Not one preferred
 style — direct, by contradiction, by induction, by computation, by
 diagram — but every form, in the same text, with the reading deciding
