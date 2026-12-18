@@ -16,6 +16,7 @@ namespace Lambek
 inductive Value (α : Type) where
   | void : Value α
   | val : α → Value α
+deriving DecidableEq
 
 /-- A Sign computation: partiality outside, `!_` inside. -/
 def Sign (α : Type) : Type := Part (Value α)

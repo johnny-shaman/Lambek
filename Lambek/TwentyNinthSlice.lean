@@ -19,6 +19,7 @@ inductive Tok where
   | rbrack : Tok
   | comma : Tok
   | question : Tok
+  | tilde : Tok
 deriving DecidableEq, Repr
 
 /-- Is this character part of a name? -/
@@ -49,6 +50,7 @@ def tokenize : Nat → List Char → List Tok
       else if c == ']' then Tok.rbrack :: tokenize fuel rest
       else if c == ',' then Tok.comma :: tokenize fuel rest
       else if c == '?' then Tok.question :: tokenize fuel rest
+      else if c == '~' then Tok.tilde :: tokenize fuel rest
       else tokenize fuel rest
 
 theorem tokenize_succ :
