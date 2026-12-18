@@ -54,7 +54,16 @@ explicit adds no step, it only spells out a reading that was already
 there. Calling a defined name is the trivial rewrite
 `rw name → [name] → [contents]`, and it can literally be done as text
 substitution in preprocessing — the triviality is not a metaphor, it is
-an implementation fact.
+an implementation fact. That triviality is, in a sense, all of Sign.
+
+It also means Sign is reverse mathematics made into a language: you
+write a new axiom system as definitions, and proofs inside it are
+automatic, because reading is normalization. Even a tyrannical
+definition like `[?] :` — defining the open slot itself — is writable;
+what it costs shows up in the ledger, as an axiom you chose, not as a
+hidden assumption. And because a diagram is a set of paths and paths
+that read the same are the same proof, commuting diagrams are native:
+there is no separate diagram chase after the text.
 
 ## Status
 

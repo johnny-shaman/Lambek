@@ -7,3 +7,4 @@ import Lambek.SixthSlice
 import Lambek.SeventhSlice
 import Lambek.EighthSlice
 import Lambek.NinthSlice
+import Lambek.TenthSlice
