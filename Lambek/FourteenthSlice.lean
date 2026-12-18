@@ -17,7 +17,7 @@ structure RangeDesc where
 /-- Reading a finite range with step 1 as its gathered sequence.
     `[1 ~ 4]` gathers `1 2 3` (the end is the mouth it stops at). -/
 def rangeSeats (a b : Nat) : Seats :=
-  (List.range' a (b - a)).map Value.val
+  (List.range' a (b - a)).map (fun n => Value.val (Int.ofNat n))
 
 theorem range_one_four :
     resolveSeats (rangeSeats 1 4) = [1, 2, 3] := rfl
