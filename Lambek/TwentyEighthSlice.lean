@@ -18,6 +18,7 @@ inductive SExpr where
   | pair : SExpr → SExpr → SExpr
   | mouth : String → SExpr → SExpr
   | call : String → SExpr → SExpr
+deriving DecidableEq
 
 /-- Direction 2: evaluate under an environment and a program. -/
 def evalS (prog : Program) (env : List (Sign Int)) : SExpr → Sign Int

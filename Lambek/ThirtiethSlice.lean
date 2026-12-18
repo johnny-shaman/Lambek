@@ -34,6 +34,7 @@ def parseAdd (fuel : Nat) : List Tok → Option (SExpr × List Tok)
 /-- Parse application: a name followed by an argument expression.
     Weakest binding: the argument is read whole, `+` and all. -/
 def parseApp (fuel : Nat) : List Tok → Option (SExpr × List Tok)
+  | toks@(Tok.name _ :: Tok.plus :: _) => parseAdd fuel toks
   | Tok.name name :: rest =>
       match parseAdd fuel rest with
       | some (arg, rest') => some (SExpr.call name arg, rest')
