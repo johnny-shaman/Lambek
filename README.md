@@ -80,9 +80,21 @@ read.
 
 ## Status
 
-Just started, deliberately slowly. See `docs/lean-mapping.md` for the first
-draft of the Sign → Lean mapping, and `Lambek/FirstSlice.lean` for the
-smallest hand-translated example.
+Built slice by slice, each kernel-checked before it lands: the
+semantics of ordinary Sign (survival law, coproduct resolution as a
+quantale, products, sequences, ranges, structs, comparison's two
+domains, get, characters and strings, branching as the void chain,
+recursion, references and defaults, IO, operator overloading,
+modules, numbers as double-doubles), a reader for actual Sign text,
+and a transpiler from whole Sign programs to plain Lean text —
+definitions become `def`s, bare lines become numbered sequents
+(`sequence0`, `sequence1`, …), because a bare line is a derivation.
+Proof forms stand side by side: direct, by contradiction, by
+induction, by computation, by diagram. Correctness lemmas for the
+transpiler have begun. See `docs/lean-mapping.md` for the Sign → Lean
+mapping. The transpiler alone does not need the type ledger (`*.st`);
+the ledger is where openness is written down, and for a closed
+program it is nearly empty — that emptiness is the audit.
 
 ## License
 
