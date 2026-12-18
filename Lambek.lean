@@ -59,3 +59,4 @@ import Lambek.FiftyEighthSlice
 import Lambek.FiftyNinthSlice
 import Lambek.SixtiethSlice
 import Lambek.SixtyFirstSlice
+import Lambek.SixtySecondSlice
