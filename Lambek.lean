@@ -53,3 +53,4 @@ import Lambek.FiftySecondSlice
 import Lambek.FiftyThirdSlice
 import Lambek.FiftyFourthSlice
 import Lambek.FiftyFifthSlice
+import Lambek.FiftySixthSlice
