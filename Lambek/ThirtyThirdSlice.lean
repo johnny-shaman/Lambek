@@ -22,6 +22,21 @@ def parseLine (toks : List Tok) : Option Line :=
       | some (expr, _) => some (Line.bare expr)
       | none => none
 
+/-- Emit an expression as plain Lean, no Sign prefix, no Sign type:
+    where the program is closed, ordinary Lean says it directly.
+    Absence (`!_`) is the one place the Sign layer must show. -/
+def emitPlain : SExpr → String
+  | SExpr.lit n => s!"{n}"
+  | SExpr.void => "voidSign"
+  | SExpr.var 0 => "x"
+  | SExpr.var i => s!"x{i}"
+  | SExpr.add a b => s!"({emitPlain a} + {emitPlain b})"
+  | SExpr.seqNil => "[]"
+  | SExpr.seqCons a rest => s!"({emitPlain a} :: {emitPlain rest})"
+  | SExpr.pair a b => s!"({emitPlain a}, {emitPlain b})"
+  | SExpr.mouth param body => s!"(fun {param} => {emitPlain body})"
+  | SExpr.call name arg => s!"({name} {emitPlain arg})"
+
 /-- Emit one line. A definition becomes a `def`; a bare line becomes
     a sequent: a theorem that the line reads to its value, proved
     by `rfl` — the derivation is the reading. Bare lines are
@@ -29,9 +44,9 @@ def parseLine (toks : List Tok) : Option Line :=
     so theorem names never collide. -/
 def emitLine (n : Nat) : Line → String
   | Line.defn name body =>
-      s!"def {name} : Sign Int → Sign Int := {emitS body}"
+      s!"def {name} : Int → Int := {emitPlain body}"
   | Line.bare expr =>
-      s!"theorem sequence{n} : {emitS expr} = {emitS expr} := rfl"
+      s!"theorem sequence{n} : {emitPlain expr} = {emitPlain expr} := rfl"
 
 /-- Emit a whole program, line by line, in order, numbering the
     bare sequents from 0. -/
@@ -51,14 +66,14 @@ theorem emit_program_example :
         [Line.defn "succ"
           (SExpr.mouth "x" (SExpr.add (SExpr.var 0) (SExpr.lit 1))),
          Line.bare (SExpr.call "succ" (SExpr.lit 0))]
-      = "def succ : Sign Int → Sign Int := (fun x => (addSign x (lit 1)))\ntheorem sequence0 : (succ (lit 0)) = (succ (lit 0)) := rfl\n"
+      = "def succ : Int → Int := (fun x => (x + 1))\ntheorem sequence0 : (succ 0) = (succ 0) := rfl\n"
       := rfl
 
 set_option maxRecDepth 65536 in
 theorem emit_two_bare :
     emitProgramLines
         [Line.bare (SExpr.lit 1), Line.bare (SExpr.lit 2)]
-      = "theorem sequence0 : (lit 1) = (lit 1) := rfl\ntheorem sequence1 : (lit 2) = (lit 2) := rfl\n"
+      = "theorem sequence0 : 1 = 1 := rfl\ntheorem sequence1 : 2 = 2 := rfl\n"
       := rfl
 
 /-- The bare line, read as a sequent: context `succ` on the left,
