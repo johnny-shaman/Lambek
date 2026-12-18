@@ -33,3 +33,4 @@ import Lambek.ThirtySecondSlice
 import Lambek.ThirtyThirdSlice
 import Lambek.ThirtyFourthSlice
 import Lambek.ThirtyFifthSlice
+import Lambek.ThirtySixthSlice

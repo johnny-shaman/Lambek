@@ -19,7 +19,7 @@ inductive Tok where
   | rbrack : Tok
   | comma : Tok
   | question : Tok
-deriving DecidableEq
+deriving DecidableEq, Repr
 
 /-- Is this character part of a name? -/
 def isNameChar (c : Char) : Bool :=
