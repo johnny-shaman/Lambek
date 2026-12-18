@@ -32,3 +32,10 @@ The text inventory is read. What remains is depth, not breadth:
 one reader that walks a whole file through every form above, and
 correctness lemmas widened by induction over that reader. The
 adjunction is the proof; Lawvere's fixed point is inside.
+
+The boundary of depth: until the adjunction's triangles commute
+for every form — the reader walks a whole file, correctness is
+said by induction over that reader, and round trips agree form by
+form. Past that boundary, formalization for its own sake would
+erase the good of the deductive model; what remains beyond it is
+library definitions.
