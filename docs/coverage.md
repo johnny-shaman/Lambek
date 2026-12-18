@@ -39,3 +39,15 @@ said by induction over that reader, and round trips agree form by
 form. Past that boundary, formalization for its own sake would
 erase the good of the deductive model; what remains beyond it is
 library definitions.
+
+## Backend candidate: PennyLane 2.0
+
+PennyLane 2.0 (open beta, released 2026-12-16) integrates
+resource profiling and quantum compilation in one pipeline;
+`pip install --pre pennylane2` brings the Catalyst compiler with
+it. Source: https://www.pennylane.ai/blog/2026/12/pennylane2-release-2.0.0b1
+
+As a Lambek backend candidate, it sits beside Q (quantum itself,
+independent) and Q2F (the bridge to classical logic): ordinary
+Sign writing, read through Q2F, could target a quantum compiler
+pipeline like this one. Candidate only; not adopted.
