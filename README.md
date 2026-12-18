@@ -65,6 +65,14 @@ hidden assumption. And because a diagram is a set of paths and paths
 that read the same are the same proof, commuting diagrams are native:
 there is no separate diagram chase after the text.
 
+Proof here is by adjunction alone. Sign looks natural because of
+an adjunction; where a reading feels wrong, the transformation is
+broken, and the discomfort is the diagnostic. Correctness is not
+"no contradiction in each case" — it is commutativity, structure
+preserved under transformation. The transpiler erases Sign types
+to Lean types, and what is checked is that the adjunction holds:
+reading and emitting are the two directions, and they agree.
+
 Dependence on an axiom system is not a proof. Inside the system it
 reads as one, but from outside it is only conditional: *if* the axioms
 are granted. So dependence is never hidden — it is written in the
