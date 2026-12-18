@@ -24,6 +24,13 @@ inductive Tok where
   | apos : Tok
   | hash : Tok
   | at : Tok
+  | minus : Tok
+  | star : Tok
+  | slash : Tok
+  | caret : Tok
+  | dollar : Tok
+  | lparen : Tok
+  | rparen : Tok
 deriving DecidableEq, Repr
 
 /-- Is this character part of a name? -/
@@ -59,6 +66,21 @@ def tokenize : Nat → List Char → List Tok
       else if c == '\'' then Tok.apos :: tokenize fuel rest
       else if c == '#' then Tok.hash :: tokenize fuel rest
       else if c == '@' then Tok.at :: tokenize fuel rest
+      else if c == '-' then
+        match rest with
+        | d :: rest' =>
+            if d.isDigit then
+              let (ds, rest'') := rest'.span Char.isDigit
+              let n := (d :: ds).foldl (fun acc ch => acc * 10 + (ch.toNat - 48)) 0
+              Tok.num (-(Int.ofNat n)) :: tokenize fuel rest''
+            else Tok.minus :: tokenize fuel rest
+        | [] => [Tok.minus]
+      else if c == '*' then Tok.star :: tokenize fuel rest
+      else if c == '/' then Tok.slash :: tokenize fuel rest
+      else if c == '^' then Tok.caret :: tokenize fuel rest
+      else if c == '$' then Tok.dollar :: tokenize fuel rest
+      else if c == '(' then Tok.lparen :: tokenize fuel rest
+      else if c == ')' then Tok.rparen :: tokenize fuel rest
       else tokenize fuel rest
 
 theorem tokenize_succ :
