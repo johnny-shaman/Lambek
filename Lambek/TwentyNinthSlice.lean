@@ -36,6 +36,7 @@ inductive Tok where
   | wordLit : Nat → Tok
   | stringLit : String → Tok
   | eq : Tok
+  | fracLit : Int → Int → Tok
 deriving DecidableEq, Repr
 
 /-- Is this character part of a name? -/
@@ -66,11 +67,25 @@ def tokenize : Nat → List Char → List Tok
         | _ =>
             let (ds, rest') := rest.span Char.isDigit
             let n := (c :: ds).foldl (fun acc ch => acc * 10 + (ch.toNat - 48)) 0
-            Tok.num (Int.ofNat n) :: tokenize fuel rest'
+            match rest' with
+            | '/' :: d :: rest2 =>
+                if d.isDigit then
+                  let (es, rest3) := rest2.span Char.isDigit
+                  let m := (d :: es).foldl (fun acc ch => acc * 10 + (ch.toNat - 48)) 0
+                  Tok.fracLit (Int.ofNat n) (Int.ofNat m) :: tokenize fuel rest3
+                else Tok.num (Int.ofNat n) :: tokenize fuel rest'
+            | _ => Tok.num (Int.ofNat n) :: tokenize fuel rest'
       else if c.isDigit then
         let (ds, rest') := rest.span Char.isDigit
         let n := (c :: ds).foldl (fun acc ch => acc * 10 + (ch.toNat - 48)) 0
-        Tok.num (Int.ofNat n) :: tokenize fuel rest'
+        match rest' with
+        | '/' :: d :: rest2 =>
+            if d.isDigit then
+              let (es, rest3) := rest2.span Char.isDigit
+              let m := (d :: es).foldl (fun acc ch => acc * 10 + (ch.toNat - 48)) 0
+              Tok.fracLit (Int.ofNat n) (Int.ofNat m) :: tokenize fuel rest3
+            else Tok.num (Int.ofNat n) :: tokenize fuel rest'
+        | _ => Tok.num (Int.ofNat n) :: tokenize fuel rest'
       else if isNameChar c then
         let (ns, rest') := rest.span isNameChar
         Tok.name (String.ofList (c :: ns)) :: tokenize fuel rest'
