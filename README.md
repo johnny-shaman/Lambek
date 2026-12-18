@@ -65,6 +65,19 @@ hidden assumption. And because a diagram is a set of paths and paths
 that read the same are the same proof, commuting diagrams are native:
 there is no separate diagram chase after the text.
 
+Dependence on an axiom system is not a proof. Inside the system it
+reads as one, but from outside it is only conditional: *if* the axioms
+are granted. So dependence is never hidden — it is written in the
+ledger and audited by `#print axioms`. No dependence means
+unconditional; a named dependence is the condition, spelled out.
+
+The self-reference here is of the other kind. A name and its contents
+are exchangeable, so the system contains its own rewriting trivially:
+what is written is already the proof. That is not the self-reference
+that incompleteness breaks; it is self-reference by completeness —
+the text does not point at its proof from outside, it is the proof,
+read.
+
 ## Status
 
 Just started, deliberately slowly. See `docs/lean-mapping.md` for the first
