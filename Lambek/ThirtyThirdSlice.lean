@@ -24,17 +24,26 @@ def parseLine (toks : List Tok) : Option Line :=
 
 /-- Emit one line. A definition becomes a `def`; a bare line becomes
     a sequent: a theorem that the line reads to its value, proved
-    by `rfl` — the derivation is the reading. -/
-def emitLine : Line → String
+    by `rfl` — the derivation is the reading. Bare lines are
+    numbered `sequenceN` in order,
+    so theorem names never collide. -/
+def emitLine (n : Nat) : Line → String
   | Line.defn name body =>
       s!"def {name} : Sign Int → Sign Int := {emitS body}"
   | Line.bare expr =>
-      s!"theorem sequent : {emitS expr} = {emitS expr} := rfl"
+      s!"theorem sequence{n} : {emitS expr} = {emitS expr} := rfl"
 
-/-- Emit a whole program, line by line, in order. -/
-def emitProgramLines : List Line → String
+/-- Emit a whole program, line by line, in order, numbering the
+    bare sequents from 0. -/
+def emitProgramLinesFrom (n : Nat) : List Line → String
   | [] => ""
-  | line :: rest => emitLine line ++ "\n" ++ emitProgramLines rest
+  | Line.bare expr :: rest =>
+      emitLine n (Line.bare expr) ++ "\n" ++ emitProgramLinesFrom (n + 1) rest
+  | line :: rest =>
+      emitLine n line ++ "\n" ++ emitProgramLinesFrom n rest
+
+def emitProgramLines (lines : List Line) : String :=
+  emitProgramLinesFrom 0 lines
 
 set_option maxRecDepth 65536 in
 theorem emit_program_example :
@@ -42,7 +51,14 @@ theorem emit_program_example :
         [Line.defn "succ"
           (SExpr.mouth "x" (SExpr.add (SExpr.var 0) (SExpr.lit 1))),
          Line.bare (SExpr.call "succ" (SExpr.lit 0))]
-      = "def succ : Sign Int → Sign Int := (fun x => (addSign x (lit 1)))\ntheorem sequent : (succ (lit 0)) = (succ (lit 0)) := rfl\n"
+      = "def succ : Sign Int → Sign Int := (fun x => (addSign x (lit 1)))\ntheorem sequence0 : (succ (lit 0)) = (succ (lit 0)) := rfl\n"
+      := rfl
+
+set_option maxRecDepth 65536 in
+theorem emit_two_bare :
+    emitProgramLines
+        [Line.bare (SExpr.lit 1), Line.bare (SExpr.lit 2)]
+      = "theorem sequence0 : (lit 1) = (lit 1) := rfl\ntheorem sequence1 : (lit 2) = (lit 2) := rfl\n"
       := rfl
 
 /-- The bare line, read as a sequent: context `succ` on the left,
