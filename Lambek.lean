@@ -22,3 +22,4 @@ import Lambek.TwentyFirstSlice
 import Lambek.TwentySecondSlice
 import Lambek.TwentyThirdSlice
 import Lambek.TwentyFourthSlice
+import Lambek.TwentyFifthSlice
