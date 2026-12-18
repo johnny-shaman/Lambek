@@ -51,7 +51,10 @@ Even if a rewrite `rw succ [+ 1]` is happening implicitly — unfolding
 the name to its contents before computing — it is the same proof: in
 Sign a name and its contents are exchangeable, so making the rewrite
 explicit adds no step, it only spells out a reading that was already
-there.
+there. Calling a defined name is the trivial rewrite
+`rw name → [name] → [contents]`, and it can literally be done as text
+substitution in preprocessing — the triviality is not a metaphor, it is
+an implementation fact.
 
 ## Status
 
