@@ -18,3 +18,4 @@ import Lambek.SeventeenthSlice
 import Lambek.EighteenthSlice
 import Lambek.NineteenthSlice
 import Lambek.TwentiethSlice
+import Lambek.TwentyFirstSlice
