@@ -1,7 +1,15 @@
 import Lambek.NinthSlice
 
 -- Lambek, tenth slice (2026-12-18)
--- Diagram commutativity. Two paths around a square, same answer:
+-- Diagram commutativity. The square:
+--        succ
+--     n -----> n+1
+--     |         |
+-- [+2]|         |[+2]
+--     v         v
+--    n+2 ----> n+3
+--        succ
+-- Two paths around it, same answer:
 --   succ then [+ 2]  =  [+ 2] then succ
 -- Because calling a name is the trivial rewrite to its contents, both
 -- paths normalize to the same text; commutativity is checked by
