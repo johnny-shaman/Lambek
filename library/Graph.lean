@@ -1,0 +1,42 @@
+import Lambek.SixtyNinthSlice
+
+-- Lambek library 3: graphs (2026-12-18)
+-- A graph is a gathering of arrows. Sign is at home here:
+-- vertices are where arrows meet, paths are composition.
+namespace Lambek
+
+/-- An arrow between named vertices. -/
+structure ArrowG where
+  src : String
+  dst : String
+deriving DecidableEq, Repr
+
+abbrev Graph := List ArrowG
+
+/-- Outgoing arrows of a vertex. -/
+def outOf (g : Graph) (v : String) : Graph :=
+  g.filter (fun a => a.src = v)
+
+/-- A path composes arrows head to tail. -/
+def composes (a b : ArrowG) : Bool := a.dst = b.src
+
+theorem path_composes :
+    composes ⟨"a", "b"⟩ ⟨"b", "c"⟩ = true := rfl
+
+theorem path_breaks :
+    composes ⟨"a", "b"⟩ ⟨"x", "c"⟩ = false := by native_decide
+
+/-- Reachability in one step is an arrow; absence is `!_`. -/
+def step (g : Graph) (v : String) : List String :=
+  (outOf g v).map ArrowG.dst
+
+theorem step_example :
+    step [⟨"a", "b"⟩, ⟨"a", "c"⟩, ⟨"b", "c"⟩] "a" = ["b", "c"]
+    := by native_decide
+
+theorem step_absent :
+    step [⟨"a", "b"⟩] "z" = [] := by native_decide
+
+#print axioms path_composes
+
+end Lambek
