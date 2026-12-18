@@ -22,6 +22,8 @@ inductive Tok where
   | tilde : Tok
   | lt : Tok
   | apos : Tok
+  | hash : Tok
+  | at : Tok
 deriving DecidableEq, Repr
 
 /-- Is this character part of a name? -/
@@ -55,6 +57,8 @@ def tokenize : Nat → List Char → List Tok
       else if c == '~' then Tok.tilde :: tokenize fuel rest
       else if c == '<' then Tok.lt :: tokenize fuel rest
       else if c == '\'' then Tok.apos :: tokenize fuel rest
+      else if c == '#' then Tok.hash :: tokenize fuel rest
+      else if c == '@' then Tok.at :: tokenize fuel rest
       else tokenize fuel rest
 
 theorem tokenize_succ :
