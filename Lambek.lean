@@ -8,3 +8,4 @@ import Lambek.SeventhSlice
 import Lambek.EighthSlice
 import Lambek.NinthSlice
 import Lambek.TenthSlice
+import Lambek.EleventhSlice
