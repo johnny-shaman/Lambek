@@ -34,6 +34,7 @@ inductive Tok where
   | charLit : Nat → Tok
   | addrLit : Nat → Tok
   | wordLit : Nat → Tok
+  | stringLit : String → Tok
 deriving DecidableEq, Repr
 
 /-- Is this character part of a name? -/
@@ -100,6 +101,9 @@ def tokenize : Nat → List Char → List Tok
       else if c == '/' then Tok.slash :: tokenize fuel rest
       else if c == '^' then Tok.caret :: tokenize fuel rest
       else if c == '$' then Tok.dollar :: tokenize fuel rest
+      else if c == '"' then
+        let (ds, rest') := rest.span (fun ch => ch != '"')
+        Tok.stringLit (String.ofList ds) :: tokenize fuel (rest'.drop 1)
       else if c == '(' then Tok.lparen :: tokenize fuel rest
       else if c == ')' then Tok.rparen :: tokenize fuel rest
       else tokenize fuel rest
