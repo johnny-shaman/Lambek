@@ -17,3 +17,4 @@ import Lambek.SixteenthSlice
 import Lambek.SeventeenthSlice
 import Lambek.EighteenthSlice
 import Lambek.NineteenthSlice
+import Lambek.TwentiethSlice
