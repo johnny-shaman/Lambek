@@ -39,3 +39,28 @@ theorem det_identity : det ⟨1, 0, 0, 1⟩ = 1 := rfl
 #print axioms det_identity
 
 end Lambek
+
+-- Vectors, continued: subtraction, norm squared, orthogonality.
+namespace Lambek
+
+def subVec (a b : Vec) : Vec := ⟨a.x - b.x, a.y - b.y⟩
+
+theorem subVec_example : subVec ⟨5, 7⟩ ⟨2, 3⟩ = ⟨3, 4⟩ := rfl
+
+def normSq (v : Vec) : Int := dot v v
+
+theorem normSq_example : normSq ⟨3, 4⟩ = 25 := rfl
+
+/-- Orthogonal: dot product zero. -/
+theorem orthogonal_example : dot ⟨1, 0⟩ ⟨0, 1⟩ = 0 := rfl
+
+/-- Vector addition commutes, componentwise. -/
+theorem addVec_comm (a b : Vec) : addVec a b = addVec b a := by
+  cases a; cases b
+  simp [addVec, addOrdinary, Int.add_comm]
+
+#print axioms subVec_example
+#print axioms normSq_example
+#print axioms orthogonal_example
+
+end Lambek
