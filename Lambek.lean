@@ -42,3 +42,4 @@ import Lambek.FortyFirstSlice
 import Lambek.FortySecondSlice
 import Lambek.FortyThirdSlice
 import Lambek.FortyFourthSlice
+import Lambek.FortyFifthSlice

@@ -13,6 +13,8 @@ inductive SExpr where
   | void : SExpr
   | var : Nat → SExpr
   | add : SExpr → SExpr → SExpr
+  | mul : SExpr → SExpr → SExpr
+  | pow : SExpr → SExpr → SExpr
   | seqNil : SExpr
   | seqCons : SExpr → SExpr → SExpr
   | pair : SExpr → SExpr → SExpr
@@ -20,12 +22,32 @@ inductive SExpr where
   | call : String → SExpr → SExpr
 deriving DecidableEq, Repr
 
+/-- Multiplication with survival, like addition. -/
+def mulValue : Value Int → Value Int → Value Int
+  | Value.void, y => y
+  | x, Value.void => x
+  | Value.val a, Value.val b => Value.val (a * b)
+
+def mulSign (x y : Sign Int) : Sign Int :=
+  ⟨x.Dom ∧ y.Dom, fun h => mulValue (x.get h.1) (y.get h.2)⟩
+
+/-- Power with survival. -/
+def powValue : Value Int → Value Int → Value Int
+  | Value.void, y => y
+  | x, Value.void => x
+  | Value.val a, Value.val b => Value.val (a ^ b.toNat)
+
+def powSign (x y : Sign Int) : Sign Int :=
+  ⟨x.Dom ∧ y.Dom, fun h => powValue (x.get h.1) (y.get h.2)⟩
+
 /-- Direction 2: evaluate under an environment and a program. -/
 def evalS (prog : Program) (env : List (Sign Int)) : SExpr → Sign Int
   | SExpr.lit n => lit n
   | SExpr.void => voidSign
   | SExpr.var i => lookupEnv env i
   | SExpr.add a b => addSign (evalS prog env a) (evalS prog env b)
+  | SExpr.mul a b => mulSign (evalS prog env a) (evalS prog env b)
+  | SExpr.pow a b => powSign (evalS prog env a) (evalS prog env b)
   | SExpr.seqNil => voidSign
   | SExpr.seqCons _ rest => evalS prog env rest
   | SExpr.pair a _ => evalS prog env a
@@ -39,6 +61,8 @@ def emitS : SExpr → String
   | SExpr.var 0 => "x"
   | SExpr.var i => s!"x{i}"
   | SExpr.add a b => s!"(addSign {emitS a} {emitS b})"
+  | SExpr.mul a b => s!"(mulSign {emitS a} {emitS b})"
+  | SExpr.pow a b => s!"(powSign {emitS a} {emitS b})"
   | SExpr.seqNil => "(resolveSeats [])"
   | SExpr.seqCons a rest => s!"(gather {emitS a} {emitS rest})"
   | SExpr.pair a b => s!"(pairSign {emitS a} {emitS b})"

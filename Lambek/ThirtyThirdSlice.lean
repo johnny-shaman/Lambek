@@ -31,6 +31,8 @@ def emitPlain : SExpr → String
   | SExpr.var 0 => "x"
   | SExpr.var i => s!"x{i}"
   | SExpr.add a b => s!"({emitPlain a} + {emitPlain b})"
+  | SExpr.mul a b => s!"({emitPlain a} * {emitPlain b})"
+  | SExpr.pow a b => s!"({emitPlain a} ^ {emitPlain b})"
   | SExpr.seqNil => "[]"
   | SExpr.seqCons a rest => s!"({emitPlain a} :: {emitPlain rest})"
   | SExpr.pair a b => s!"({emitPlain a}, {emitPlain b})"
