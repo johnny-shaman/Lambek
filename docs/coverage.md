@@ -29,8 +29,7 @@ only where absence (`!_`) does.
 ## Remaining to cover in text
 
 - Indentation blocks and parameter blocks as written
-- Spread seats (`~xs`) and greedy mouths
-- Range family in text, character ranges
+- Greedy mouths, character ranges
 - Equality chains and get slices in text
 - Composition notation as written
 - The full operator table as data (`operators.sn`)
