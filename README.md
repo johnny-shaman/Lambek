@@ -65,6 +65,13 @@ hidden assumption. And because a diagram is a set of paths and paths
 that read the same are the same proof, commuting diagrams are native:
 there is no separate diagram chase after the text.
 
+The language design itself is a deductive model, so proof here is
+induction and adjunction: induction over the structure as written,
+adjunction between the two directions of reading. Deduction is
+cheaper for the brain than induction from cases; induction over
+the tree is not case-collecting, it is following the structure the
+deduction already laid down.
+
 Proof here is by adjunction alone. Sign looks natural because of
 an adjunction; where a reading feels wrong, the transformation is
 broken, and the discomfort is the diagnostic. Correctness is not
