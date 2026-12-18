@@ -107,6 +107,20 @@ weight, composition multiplies weights, and coproduct resolution joins
 them. (Noted 2026-12-18, when the missing resolution stage was found to
 be the reason the ladder would not close.)
 
+## Does the transpiler need `*.st`?
+
+As a transpiler alone, probably not. Closed shapes — mouths, products,
+sequences, struct fields — map directly to Lean types, and the kernel
+checks the result. The ledger earns its place on the proof side, not
+the translation side: it is where openness is written down. Theorem
+proving usually has no word for this — a remaining goal, a hole, a
+`sorry`, an axiom dependency — but none of those write "this is not
+decided" into the type itself. The `?` in `*.st` does. So: direct
+Lean types are the main line; `*.st` runs alongside as the ledger of
+what is open, what the address types are, and what coverage a type
+assignment rests on. For a closed program the ledger is nearly empty,
+and that emptiness is itself the audit.
+
 ## First step
 
 Hand-translate one smallest example, Sign → Lean, and pass it through the
