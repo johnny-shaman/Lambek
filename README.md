@@ -96,6 +96,12 @@ mapping. The transpiler alone does not need the type ledger (`*.st`);
 the ledger is where openness is written down, and for a closed
 program it is nearly empty — that emptiness is the audit.
 
+Sign itself has no further extension coming: what remains is
+defining libraries in it. So Lambek's fragment is not a subset
+waiting for the language to grow — covering ordinary Sign is
+covering the language, and the rest is library definitions,
+which transpile like any other definitions.
+
 ## License
 
 Lambek is developed under the Sign Language License. Use without support
