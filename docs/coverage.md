@@ -26,13 +26,9 @@ only where absence (`!_`) does.
   sequents `sequenceN`
 - Proof forms: direct, contradiction, induction, computation, diagram
 
-## Remaining to cover in text
+## Remaining
 
-- Indentation blocks and parameter blocks as written
-- Greedy mouths, character ranges
-- Equality chains and get slices in text
-- Composition notation as written
-- The full operator table as data (`operators.sn`)
-
-Each remaining item is a reading exercise, not a language
-extension: the semantics are already pinned in the slices.
+The text inventory is read. What remains is depth, not breadth:
+one reader that walks a whole file through every form above, and
+correctness lemmas widened by induction over that reader. The
+adjunction is the proof; Lawvere's fixed point is inside.
