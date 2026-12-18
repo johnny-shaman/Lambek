@@ -31,6 +31,9 @@ inductive Tok where
   | dollar : Tok
   | lparen : Tok
   | rparen : Tok
+  | charLit : Nat → Tok
+  | addrLit : Nat → Tok
+  | wordLit : Nat → Tok
 deriving DecidableEq, Repr
 
 /-- Is this character part of a name? -/
@@ -44,6 +47,24 @@ def tokenize : Nat → List Char → List Tok
   | _ + 1, [] => []
   | fuel + 1, c :: rest =>
       if c.isWhitespace then tokenize fuel rest
+      else if c == '0' then
+        match rest with
+        | 'u' :: rest' =>
+            let (ds, rest'') := rest'.span (fun ch => ch.isDigit || ('a' <= ch && ch <= 'f') || ('A' <= ch && ch <= 'F'))
+            Tok.charLit (ds.foldl (fun acc ch => acc * 16 + (if ch.isDigit then ch.toNat - 48 else if 'a' <= ch then ch.toNat - 87 else ch.toNat - 55)) 0) :: tokenize fuel rest''
+        | 'x' :: rest' =>
+            let (ds, rest'') := rest'.span (fun ch => ch.isDigit || ('a' <= ch && ch <= 'f') || ('A' <= ch && ch <= 'F'))
+            Tok.addrLit (ds.foldl (fun acc ch => acc * 16 + (if ch.isDigit then ch.toNat - 48 else if 'a' <= ch then ch.toNat - 87 else ch.toNat - 55)) 0) :: tokenize fuel rest''
+        | 'r' :: rest' =>
+            let (ds, rest'') := rest'.span (fun ch => ch.isDigit || ('a' <= ch && ch <= 'f') || ('A' <= ch && ch <= 'F'))
+            Tok.wordLit (ds.foldl (fun acc ch => acc * 16 + (if ch.isDigit then ch.toNat - 48 else if 'a' <= ch then ch.toNat - 87 else ch.toNat - 55)) 0) :: tokenize fuel rest''
+        | 'b' :: rest' =>
+            let (ds, rest'') := rest'.span (fun ch => ch == '0' || ch == '1')
+            Tok.wordLit (ds.foldl (fun acc ch => acc * 2 + (ch.toNat - 48)) 0) :: tokenize fuel rest''
+        | _ =>
+            let (ds, rest') := rest.span Char.isDigit
+            let n := (c :: ds).foldl (fun acc ch => acc * 10 + (ch.toNat - 48)) 0
+            Tok.num (Int.ofNat n) :: tokenize fuel rest'
       else if c.isDigit then
         let (ds, rest') := rest.span Char.isDigit
         let n := (c :: ds).foldl (fun acc ch => acc * 10 + (ch.toNat - 48)) 0
