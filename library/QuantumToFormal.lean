@@ -31,3 +31,41 @@ theorem ket1_impossible : prob0 ket1 = ⟨0, 1⟩ := rfl
 #print axioms x_outcome_formal
 
 end Lambek
+
+-- Simultaneous computation: answers come back as (answer,
+-- probability) pairs. When count × probability reaches 100%,
+-- the probability can be dropped and the result connects to
+-- classical logic directly.
+namespace Lambek
+
+/-- An answer with its probability, as a fraction. -/
+structure AnswerProb where
+  answer : Int
+  prob : Fraction
+deriving DecidableEq, Repr
+
+/-- Four computations at once: 1+1, 1*1, 1-1, 1/1, each certain. -/
+def simultaneous : List AnswerProb :=
+  [⟨2, ⟨1, 1⟩⟩, ⟨1, ⟨1, 1⟩⟩, ⟨0, ⟨1, 1⟩⟩, ⟨1, ⟨1, 1⟩⟩]
+
+/-- Count × probability: when it is 100% for an answer, the
+    probability drops and only the classical answer remains. -/
+def dropProb (count : Nat) (ap : AnswerProb) : Option Int :=
+  if count * ap.prob.num.toNat = ap.prob.den.toNat then some ap.answer
+  else none
+
+theorem drop_when_certain :
+    dropProb 1 ⟨2, ⟨1, 1⟩⟩ = some 2 := rfl
+
+theorem keep_when_uncertain :
+    dropProb 1 ⟨2, ⟨1, 2⟩⟩ = none := rfl
+
+/-- Two parallel paths each with probability 1/2: count × prob
+    is 100%, so the answer is classical. -/
+theorem parallel_becomes_classical :
+    dropProb 2 ⟨1, ⟨1, 2⟩⟩ = some 1 := rfl
+
+#print axioms drop_when_certain
+#print axioms parallel_becomes_classical
+
+end Lambek
