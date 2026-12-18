@@ -65,3 +65,4 @@ import Lambek.SixtyFourthSlice
 import Lambek.SixtyFifthSlice
 import Lambek.SixtySixthSlice
 import Lambek.SixtySeventhSlice
+import Lambek.SixtyEighthSlice
