@@ -40,3 +40,24 @@ theorem step_absent :
 #print axioms path_composes
 
 end Lambek
+
+-- Simple graph, kept simple: degree and two-step reachability.
+namespace Lambek
+
+/-- Out-degree of a vertex. -/
+def outDegree (g : Graph) (v : String) : Nat := (outOf g v).length
+
+theorem out_degree_example :
+    outDegree [⟨"a", "b"⟩, ⟨"a", "c"⟩, ⟨"b", "c"⟩] "a" = 2 := rfl
+
+/-- Two steps: follow arrows twice. -/
+def step2 (g : Graph) (v : String) : List String :=
+  (step g v).flatMap (step g)
+
+theorem step2_example :
+    step2 [⟨"a", "b"⟩, ⟨"b", "c"⟩, ⟨"a", "c"⟩] "a" = ["c"]
+    := by native_decide
+
+#print axioms out_degree_example
+
+end Lambek
