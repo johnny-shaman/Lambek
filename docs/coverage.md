@@ -51,3 +51,15 @@ As a Lambek backend candidate, it sits beside Q (quantum itself,
 independent) and Q2F (the bridge to classical logic): ordinary
 Sign writing, read through Q2F, could target a quantum compiler
 pipeline like this one. Candidate only; not adopted.
+
+## Program reader wiring (2026-12-19, slices 71–79)
+
+The extended reader is wired into the program reader: mouths
+with parameter substitution, vessels, multiplication, struct
+fields (lens get, prism set), range, get, comparison (failure
+is absence), spread seats, delay/force, selective import, the
+fraction literal body in the common meadow, indentation block
+contents, and whole fragments measured through `transpileFileVessel`.
+The honest edge: real self-host files have not yet been tested
+whole; the reader is form-by-form plus partial unification, not
+yet a complete reader for arbitrary Sign source.
