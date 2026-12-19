@@ -71,3 +71,20 @@ of Lambek, where a proposition is a type and a tactic is
 sequent calculus made explicit. Sign is a regular language
 over the Lambek calculus, which is what makes this possible.
 The skew Boolean is a selector (K/SK), skewed by specification.
+
+## Measured corrections (2026-12-20, slices 83–88)
+
+Extensional checking runs through the translation itself:
+one tree is emitted and evaluated, so the kernel makes the
+connection. Value definitions carry their own type
+(`Int × Int`, `List Int`); two mouths are `Int → Int → Int`
+with the body kept. Emission is namespace-wrapped; an
+undefined name is absence with a warning; what cannot be
+translated is emitted as absence or a ledger axiom, never
+silently dropped. A bare line's sequent carries the
+evaluated value on the right, `(add 3) = 4`.
+
+Honest edges: the two-mouth body still drops in text
+reading, variable names emit as `x1`, indentation branches
+are not yet wired into `transpileFileVessel`, and evaluated
+values are not yet automatic for every bare line.
