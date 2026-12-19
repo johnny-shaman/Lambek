@@ -73,6 +73,7 @@ import Lambek.SeventySecondSlice
 import Lambek.SeventyThirdSlice
 import Lambek.SeventyFourthSlice
 import Lambek.SeventyFifthSlice
+import Lambek.SeventySixthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
