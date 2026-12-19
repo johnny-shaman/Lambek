@@ -63,3 +63,11 @@ contents, and whole fragments measured through `transpileFileVessel`.
 The honest edge: real self-host files have not yet been tested
 whole; the reader is form-by-form plus partial unification, not
 yet a complete reader for arbitrary Sign source.
+
+## Signet
+
+Signet is another name for Lambek: the type system made out
+of Lambek, where a proposition is a type and a tactic is
+sequent calculus made explicit. Sign is a regular language
+over the Lambek calculus, which is what makes this possible.
+The skew Boolean is a selector (K/SK), skewed by specification.
