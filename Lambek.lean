@@ -95,6 +95,7 @@ import Lambek.NinetyFourthSlice
 import Lambek.NinetyFifthSlice
 import Lambek.NinetySixthSlice
 import Lambek.NinetySeventhSlice
+import Lambek.NinetyEighthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
