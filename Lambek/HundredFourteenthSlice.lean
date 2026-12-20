@@ -1,10 +1,10 @@
 import Lambek.HundredThirteenthSlice
 
 -- Lambek, hundred-fourteenth slice (2026-12-21)
--- Ranges as bare lines: `[1 ~ 4]` gathers 1 2 3,
--- end excluded, as slice 14 pinned. The descriptor
--- is not materialized beyond the gathering; the
--- sequent carries the gathered list.
+-- Ranges as bare lines: `[1 ~ 4]` gathers 1 2 3 4,
+-- end included. The descriptor is not materialized
+-- beyond the gathering; the sequent carries the
+-- gathered list.
 namespace Lambek
 
 /-- `[lo ~ hi]` as a bare line. -/
@@ -24,10 +24,10 @@ def emitRangeLines (defs : List (String × SExpr)) :
       let toks := tokenize 1000 raw.toList
       match parseBareRange toks with
       | some (lo, hi) =>
-        let vals := (List.range (hi - lo).toNat).map
+        let vals := (List.range (hi - lo + 1).toNat).map
           (fun i => lo + Int.ofNat i)
         let valList := String.intercalate ", " (vals.map toString)
-        s!"theorem sequence{n} : (List.range' {lo} {(hi - lo).toNat}) = [{valList}] := rfl"
+        s!"theorem sequence{n} : (List.range' {lo} {(hi - lo + 1).toNat}) = [{valList}] := rfl"
           :: emitRangeLines defs (n + 1) rest
       | none =>
       match parseStructDef toks with
@@ -161,10 +161,10 @@ def transpileFileIndentedRange (text : String) : String :=
 
 
 
-/-- The range gathers, end excluded. -/
+/-- The range gathers, end included. -/
 theorem range_reads :
     transpileFileRange "[1 ~ 4]\n"
-      = "import Lambek\nopen Lambek\nnamespace Signet\ntheorem sequence0 : (List.range' 1 3) = [1, 2, 3] := rfl\nend Signet\n"
+      = "import Lambek\nopen Lambek\nnamespace Signet\ntheorem sequence0 : (List.range' 1 4) = [1, 2, 3, 4] := rfl\nend Signet\n"
     := by native_decide
 
 end Lambek
