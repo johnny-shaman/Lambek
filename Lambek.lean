@@ -110,6 +110,7 @@ import Lambek.HundredNinthSlice
 import Lambek.HundredTenthSlice
 import Lambek.HundredEleventhSlice
 import Lambek.HundredTwelfthSlice
+import Lambek.HundredThirteenthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
