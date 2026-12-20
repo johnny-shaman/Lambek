@@ -2,12 +2,12 @@ import Lambek.HundredFifteenthSlice
 
 -- Lambek, hundred-sixteenth slice (2026-12-21)
 -- The range family as bare lines, end mouth written:
---   [1 ~+ 2 ~ 7]  gathers 1 3 5
---   [7 ~- 2 ~ 1]  gathers 7 5 3
---   [1 ~* 2 ~ 9]  gathers 1 2 4 8
---   [8 ~/ 2 ~ 0]  gathers 8 4 2 1
--- The end is the mouth it stops at, as slice 15
--- read it: gathering stops before the mouth.
+--   [1 ~+ 2 ~ 7]  gathers 1 3 5 7
+--   [7 ~- 2 ~ 1]  gathers 7 5 3 1
+--   [1 ~* 2 ~ 8]  gathers 1 2 4 8
+--   [8 ~/ 2 ~ 1]  gathers 8 4 2 1
+-- The end mouth is included when the gathering
+-- lands on it, as with [1 ~ 4] = 1 2 3 4.
 namespace Lambek
 
 /-- `[a ~op d ~ end]` as a bare line. -/
@@ -29,9 +29,9 @@ def rangeFamilyGo (form : String) (d e : Int) :
   | 0, _ => []
   | fuel + 1, a =>
       let before : Bool := match form with
-        | "~-" => a > e
-        | "~/" => a > e
-        | _ => a < e
+        | "~-" => a >= e
+        | "~/" => a >= e
+        | _ => a <= e
       if before then
         let next := match form with
           | "~+" => a + d
@@ -225,7 +225,7 @@ def transpileFileIndentedFamily (text : String) : String :=
 /-- Arithmetic range gathers to the end mouth. -/
 theorem range_family_arith_reads :
     transpileFileFamily "[1 ~+ 2 ~ 7]\n"
-      = "import Lambek\nopen Lambek\nnamespace Signet\ntheorem sequence0 : (rangeFamilyVals \"~+\" 1 2 7) = [1, 3, 5] := rfl\nend Signet\n"
+      = "import Lambek\nopen Lambek\nnamespace Signet\ntheorem sequence0 : (rangeFamilyVals \"~+\" 1 2 7) = [1, 3, 5, 7] := rfl\nend Signet\n"
     := by native_decide
 
 /-- Geometric range gathers to the end mouth. -/
