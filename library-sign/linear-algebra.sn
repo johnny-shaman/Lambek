@@ -1,2 +1,2 @@
-dot : x ? y ? x * y
-scale : k ? x ? k * x
+dot : x y ? x * y
+scale : k x ? k * x

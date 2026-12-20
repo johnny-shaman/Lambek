@@ -4,30 +4,17 @@ import Lambek.NinetySeventhSlice
 -- Measured fixes wired into the file path:
 --   open Lambek, so voidSign and Sign are visible in Signet;
 --   bare sequents numbered sequence0, sequence1, ...;
---   both mouth spellings read (x y ? and x ? y ?), so the
+--   the mouth spelling x y ? reads, so the
 --   body x * y is not dropped;
 --   a bare line's sequent carries the evaluated value on
 --   the right, so a silently wrong body is caught by Lean.
 namespace Lambek
 
-def parseTwoMouthDefQ : List Tok → Option Line
-  | [Tok.name name, Tok.colon, Tok.name p, Tok.question,
-     Tok.name q, Tok.question, Tok.name a, Tok.star, Tok.name b] =>
-      some (Line.defn name
-        (SExpr.mouth p
-          (SExpr.mouth q
-            (substTwo p q
-              (SExpr.mul (SExpr.call a SExpr.void)
-                (SExpr.call b SExpr.void))))))
-  | _ => none
 
 def parseLineChecked (toks : List Tok) : Option Line :=
   match parseTwoMouthDef toks with
   | some line => some line
-  | none =>
-    match parseTwoMouthDefQ toks with
-    | some line => some line
-    | none => parseDefVessel toks
+  | none => parseDefVessel toks
 
 /-- Bare application with literal arguments, as written. -/
 def parseBareCall : List Tok → Option (String × List Int)
@@ -105,7 +92,7 @@ def transpileFileChecked (text : String) : String :=
     ++ "\nend Signet\n"
 
 theorem dot_scale_checked :
-    transpileFileChecked "dot : x ? y ? x * y\nscale : k ? x ? k * x\ndot 2 3\nscale 4 5"
+    transpileFileChecked "dot : x y ? x * y\nscale : k x ? k * x\ndot 2 3\nscale 4 5"
       = "import Lambek\nopen Lambek\nnamespace Signet\ndef dot : Int → Int → Int := (fun x => (fun y => (x * y)))\ndef scale : Int → Int → Int := (fun k => (fun x => (k * x)))\ntheorem sequence0 : (dot 2 3) = 6 := rfl\ntheorem sequence1 : (scale 4 5) = 20 := rfl\nend Signet\n"
     := by native_decide
 
