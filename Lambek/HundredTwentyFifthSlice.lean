@@ -102,6 +102,16 @@ def vesselReads (rawLines : List String) :
 def sliceVals (vals : List Int) (lo hi : Nat) : List Int :=
   (vals.drop lo).take (hi + 1 - lo)
 
+/-- Power range values: `a ~^ e ~ end` gathers
+    `a^e, a^(e+1), …` to the end mouth (slice 138). -/
+def powerRangeVals (a : Int) (e : Nat) (end_ : Int) :
+    Nat → List Int
+  | 0 => []
+  | fuel + 1 =>
+      let v := a ^ e
+      if v <= end_ then v :: powerRangeVals a (e + 1) end_ fuel
+      else []
+
 /-- Emit groups through the unified entrance:
     fractions read, branch thresholds read. -/
 def emitUnifiedGroups (defs : List (String × SExpr))
@@ -130,6 +140,28 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret, Tok.num e,
+          Tok.tilde, Tok.num end_, Tok.rbrack] =>
+        if e ≥ 0 then
+          let vals := powerRangeVals a e.toNat end_ 1000
+          s!"theorem sequence{n} : (powerRangeVals {a} {e.toNat} {end_} 1000) = {vals} := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+      | [Tok.lbrack, Tok.slash, Tok.name lo, Tok.tilde,
+          Tok.slash, Tok.name hi, Tok.rbrack] =>
+        match lo.toList, hi.toList with
+        | [loCh], [hiCh] =>
+          let loN := loCh.toNat
+          let count := hiCh.toNat + 1 - loN
+          let vals := (List.range count).map
+            (fun i => s!"Char.ofNat {loN + i}")
+          s!"theorem sequence{n} : ((List.range' {loN} {count}).map Char.ofNat) = [{String.intercalate ", " vals}] := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+        | _, _ =>
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
       | [Tok.name name, Tok.apos, Tok.lbrack, Tok.num lo,
           Tok.tilde, Tok.num hi, Tok.rbrack] =>
         match vessels.find? (fun v => v.1 = name) with
