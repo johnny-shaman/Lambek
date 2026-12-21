@@ -49,6 +49,25 @@ def readGetLine (pending : Option (String × List String))
         .ok (some s!"{name} ' {field}", none)
       else
         .error s!"lean2sign: unreadable projection: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: "(" :: name :: "." ::
+      "drop" :: start :: ")" :: "." :: "take" :: count :: ")" ::
+      "=" :: rhs =>
+      -- Slice get (Lambek's hundred-and-
+      -- thirty-seventh slice): drop/take is
+      -- `g ' [start ~ end]`, end = start+count-1.
+      if isVarTok name && isNumTok start && isNumTok count &&
+          rhs.head? == some "[" then
+        .ok (some s!"{name} ' [{start} ~ {start.toNat! + count.toNat! - 1}]",
+          none)
+      else
+        .error s!"lean2sign: unreadable slice: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: name :: "." ::
+      "drop" :: start :: ")" :: "=" :: rhs =>
+      if isVarTok name && isNumTok start &&
+          rhs.head? == some "[" then
+        .ok (some s!"{name} ' {start}~", none)
+      else
+        .error s!"lean2sign: unreadable slice: {line}"
   | _, _ => readBranchLine pending line toks
 
 /-- The reader with get. -/
@@ -92,6 +111,19 @@ theorem projection_returns :
     lean2signGet (transpileFileEntrance
         "point : [x : 3 y : 4]\npoint ' x\n")
       = .ok "point : [x: 3 y: 4]\npoint ' x\n"
+    := by native_decide
+
+/-- The slice comes back. -/
+theorem slice_returns :
+    lean2signGet (transpileFileEntrance
+        "g : [10 20 30]\ng ' [0 ~ 1]\n")
+      = .ok "g : [10 20 30]\ng ' [0 ~ 1]\n"
+    := by native_decide
+
+theorem drop_slice_returns :
+    lean2signGet (transpileFileEntrance
+        "g : [10 20 30]\ng ' 1~\n")
+      = .ok "g : [10 20 30]\ng ' 1~\n"
     := by native_decide
 
 /-- Earlier slices still read through. -/

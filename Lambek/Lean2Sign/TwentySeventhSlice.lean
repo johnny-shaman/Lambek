@@ -15,14 +15,14 @@ namespace Lean2Sign
 def lean2signSlice : String → Except String String :=
   lean2signBirth
 
-theorem range_slice_unread :
+theorem range_slice_now_returns :
     (lean2signSlice (transpileFileEntrance
-        "xs : [1 2 3]\nxs ' [0 ~ 1]\n")).isOk = false
+        "xs : [1 2 3]\nxs ' [0 ~ 1]\n")).isOk = true
     := by native_decide
 
-theorem tail_slice_unread :
+theorem tail_slice_now_returns :
     (lean2signSlice (transpileFileEntrance
-        "xs : [1 2 3]\nxs ' 1~\n")).isOk = false
+        "xs : [1 2 3]\nxs ' 1~\n")).isOk = true
     := by native_decide
 
 /-- The indexed get still returns. -/
