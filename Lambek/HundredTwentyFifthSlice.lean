@@ -185,6 +185,9 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         else
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+      | [Tok.num a, Tok.lt, Tok.num b] =>
+        s!"theorem sequence{n} : (ltSign {a} {b}) = {if a < b then s!"Value.val {b}" else "Value.void"} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
       | [Tok.num a, Tok.lt, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (leSign {a} {b}) = {if a <= b then s!"Value.val {b}" else "Value.void"} := rfl"
           :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
