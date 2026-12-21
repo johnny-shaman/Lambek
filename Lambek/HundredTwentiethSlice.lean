@@ -37,18 +37,33 @@ def evalBranch (kind : String) : Nat → Nat
       if kind = "fib" then evalBranch kind (n + 1) + evalBranch kind n
       else (n + 2) + evalBranch kind (n + 1)
 
-/-- Branch definitions in the file: name and kind. -/
+/-- Branch definitions in the file: name and kind.
+    The shape itself is read, not its token count:
+    a body of eight tokens is not thereby a sum
+    (slice 131, after the reverse board measured
+    `pow 4 = 10`). -/
 def branchKinds (groups : List (String × List String)) :
     List (String × String) :=
   groups.filterMap (fun group =>
     match tokenize 1000 group.1.toList, group.2 with
-    | [Tok.name name, Tok.colon, Tok.name _, Tok.question],
-      [_, body] =>
-      if (tokenize 1000 (trimLine body).toList).length = 8
-      then some (name, "sum")
-      else if (tokenize 1000 (trimLine body).toList).length = 17
-      then some (name, "fib")
-      else none
+    | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
+      [cond, body] =>
+      match tokenize 1000 (trimLine cond).toList,
+          tokenize 1000 (trimLine body).toList with
+      | [Tok.name p₁, Tok.lt, Tok.num _, Tok.question, Tok.num _],
+        [Tok.name p₂, Tok.plus, Tok.name rec, Tok.lparen,
+         Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
+        if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ name = rec
+        then some (name, "sum") else none
+      | [Tok.name p₁, Tok.lt, Tok.num 2, Tok.question, Tok.name p₂],
+        [Tok.lparen, Tok.name rec₁, Tok.lparen, Tok.name p₃,
+         Tok.minus, Tok.num 1, Tok.rparen, Tok.rparen, Tok.plus,
+         Tok.lparen, Tok.name rec₂, Tok.lparen, Tok.name p₄,
+         Tok.minus, Tok.num 2, Tok.rparen, Tok.rparen] =>
+        if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ p = p₄ ∧
+            name = rec₁ ∧ name = rec₂
+        then some (name, "fib") else none
+      | _, _ => none
     | _, _ => none)
 
 /-- Emit one group: branch definition or ordinary lines. -/

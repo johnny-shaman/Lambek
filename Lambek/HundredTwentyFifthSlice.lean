@@ -27,14 +27,15 @@ def branchReads (groups : List (String × List String)) :
     List (String × Nat × Nat) :=
   groups.filterMap (fun group =>
     match tokenize 1000 group.1.toList, group.2 with
-    | [Tok.name name, Tok.colon, Tok.name _, Tok.question],
+    | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
       [cond, body] =>
       match tokenize 1000 (trimLine cond).toList,
           tokenize 1000 (trimLine body).toList with
-      | [Tok.name _, Tok.lt, Tok.num k, Tok.question, Tok.num base],
-        [Tok.name _, Tok.plus, Tok.name _, Tok.lparen,
-         Tok.name _, Tok.minus, Tok.num 1, Tok.rparen] =>
-          some (name, k.toNat, base.toNat)
+      | [Tok.name p₁, Tok.lt, Tok.num k, Tok.question, Tok.num base],
+        [Tok.name p₂, Tok.plus, Tok.name rec, Tok.lparen,
+         Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
+          if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ name = rec
+          then some (name, k.toNat, base.toNat) else none
       | _, _ => none
     | _, _ => none)
 
@@ -69,11 +70,15 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
             tokenize 1000 (trimLine body).toList with
-        | [Tok.name _, Tok.lt, Tok.num k, Tok.question, Tok.num base],
-          [Tok.name _, Tok.plus, Tok.name _, Tok.lparen,
-           Tok.name _, Tok.minus, Tok.num 1, Tok.rparen] =>
-          s!"def {name} : Nat → Nat := fun {p} => evalSumRead {k} {base} ({p} + 1) {p}"
-            :: emitUnifiedGroups defs kinds reads n rest
+        | [Tok.name p₁, Tok.lt, Tok.num k, Tok.question, Tok.num base],
+          [Tok.name p₂, Tok.plus, Tok.name rec, Tok.lparen,
+           Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
+          if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ name = rec then
+            s!"def {name} : Nat → Nat := fun {p} => evalSumRead {k} {base} ({p} + 1) {p}"
+              :: emitUnifiedGroups defs kinds reads n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
