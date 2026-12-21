@@ -116,7 +116,7 @@ def powerRangeVals (a : Int) (d : Nat) (end_ : Int) :
 /-- Exponent-descriptor power range (slice 141):
     `[2 ~^ [0 ~+ 1] ~ end]` gathers `2^0, 2^1, …`
     to the end mouth. The seat index is the
-    discrete logarithm. -/
+    seat index. -/
 def powerExpVals (a : Int) (e step : Nat) (end_ : Int) :
     Nat → List Int
   | 0 => []

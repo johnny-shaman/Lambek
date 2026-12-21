@@ -5,7 +5,7 @@ import Lambek.HundredFortiethSlice
 -- `[2 ~^ [0 ~+ 1] ~ 100000000]` gathers the
 -- powers of two by exponent seats 0, 1, 2, …
 -- to the end mouth. The seat index is the
--- discrete logarithm (slice 140): reading the
+-- seat index (slice 140): reading the
 -- position of 65536 in this gathering answers 16.
 namespace Lambek
 
