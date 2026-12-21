@@ -32,9 +32,9 @@ theorem indented_body_call_now_returns :
     := by native_decide
 
 /-- The indented structure is unread. -/
-theorem indented_struct_unread :
+theorem indented_struct_now_returns :
     (lean2signIndent (transpileFileEntrance
-        "point :\n    x : 3\n    y : 4\n")).isOk = false
+        "point :\n    x : 3\n    y : 4\n")).isOk = true
     := by native_decide
 
 /-- The indented branches still return. -/

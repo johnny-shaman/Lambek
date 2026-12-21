@@ -302,6 +302,25 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
   | n, (head, deeper) :: rest =>
       match tokenize 1000 head.toList, deeper with
+      | [Tok.name name, Tok.colon], _::_ =>
+        let fieldToks := deeper.foldl
+          (fun acc line => acc ++ tokenize 1000 (trimLine line).toList) []
+        match parseStructFields fieldToks with
+        | some fields =>
+          if fields.isEmpty then
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          else
+            let typeName := name ++ "Struct"
+            let fieldDecls := String.intercalate "\n  "
+              (fields.map (fun fv => s!"{fv.1} : Int"))
+            let fieldVals := String.intercalate ", "
+              (fields.map (fun fv => s!"{fv.1} := {fv.2}"))
+            s!"structure {typeName} where\n  {fieldDecls}\ndef {name} : {typeName} := \u007b {fieldVals} \u007d"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
@@ -339,6 +358,16 @@ def transpileFileUnified (text : String) : String :=
       match group with
       | (head, [deeper]) => some (head ++ " " ++ trimLine deeper)
       | _ => none)
+  let syntheticStructs := (groupIndented rawLines).filterMap
+    (fun group =>
+      match group with
+      | (head, deeper@(_::_)) =>
+        match tokenize 1000 head.toList with
+        | [Tok.name name, Tok.colon] =>
+          some (name ++ " : [" ++
+            String.intercalate " " (deeper.map trimLine) ++ "]")
+        | _ => none
+      | _ => none)
   let defs := (rawLines ++ joined).filterMap (fun raw =>
     match parseSubBody (tokenize 1000 raw.toList) with
     | some entry => some entry
@@ -352,7 +381,7 @@ def transpileFileUnified (text : String) : String :=
           (branchKinds (groupIndented rawLines))
           (branchReads (groupIndented rawLines))
           (powReads (groupIndented rawLines))
-          (structReads rawLines)
+          (structReads (rawLines ++ syntheticStructs))
           (vesselReads rawLines) 0
           (groupIndented rawLines))
     ++ "\nend Signet\n"
