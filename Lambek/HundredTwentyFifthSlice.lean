@@ -112,6 +112,28 @@ def powerRangeVals (a : Int) (e : Nat) (end_ : Int) :
       if v <= end_ then v :: powerRangeVals a (e + 1) end_ fuel
       else []
 
+/-- Comparison witnesses (slice 139): the right
+    side stands when the comparison holds,
+    absence when it does not. -/
+def leSign (a b : Int) : Value Int :=
+  if a <= b then Value.val b else Value.void
+
+def gtSign (a b : Int) : Value Int :=
+  if a > b then Value.val b else Value.void
+
+def geSign (a b : Int) : Value Int :=
+  if a >= b then Value.val b else Value.void
+
+def eqSign (a b : Int) : Value Int :=
+  if a = b then Value.val b else Value.void
+
+/-- `&` is the selector: present selects the
+    right side, absence falls through. -/
+def andSign (a b : Value Int) : Value Int :=
+  match a with
+  | Value.val _ => b
+  | Value.void => Value.void
+
 /-- Emit groups through the unified entrance:
     fractions read, branch thresholds read. -/
 def emitUnifiedGroups (defs : List (String × SExpr))
@@ -140,6 +162,21 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.num a, Tok.lt, Tok.eq, Tok.num b] =>
+        s!"theorem sequence{n} : (leSign {a} {b}) = {if a <= b then s!"Value.val {b}" else "Value.void"} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+      | [Tok.num a, Tok.gt, Tok.eq, Tok.num b] =>
+        s!"theorem sequence{n} : (geSign {a} {b}) = {if a >= b then s!"Value.val {b}" else "Value.void"} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+      | [Tok.num a, Tok.gt, Tok.num b] =>
+        s!"theorem sequence{n} : (gtSign {a} {b}) = {if a > b then s!"Value.val {b}" else "Value.void"} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+      | [Tok.num a, Tok.eq, Tok.eq, Tok.num b] =>
+        s!"theorem sequence{n} : (eqSign {a} {b}) = {if a = b then s!"Value.val {b}" else "Value.void"} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+      | [Tok.num a, Tok.amp, Tok.num b] =>
+        s!"theorem sequence{n} : (andSign (Value.val {a}) (Value.val {b})) = Value.val {b} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret, Tok.num e,
           Tok.tilde, Tok.num end_, Tok.rbrack] =>
         if e ≥ 0 then
