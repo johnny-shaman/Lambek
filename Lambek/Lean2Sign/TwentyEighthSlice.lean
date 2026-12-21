@@ -26,9 +26,9 @@ theorem remainder_unread :
         "7 % 2\n")).isOk = false
     := by native_decide
 
-theorem power_unread :
+theorem power_now_returns :
     (lean2signArith (transpileFileEntrance
-        "2 ^ 3\n")).isOk = false
+        "2 ^ 3\n")).isOk = true
     := by native_decide
 
 /-- The returning arithmetic still returns. -/

@@ -84,7 +84,7 @@ def parseExpr : Nat → List String → Option (LExpr × List String)
       let (e, rest₁) ← parseExpr fuel rest
       match rest₁ with
       | op :: rest₂ =>
-          if op == "+" || op == "-" || op == "*" then do
+          if op == "+" || op == "-" || op == "*" || op == "^" then do
             let (e₂, rest₃) ← parseExpr fuel rest₂
             match rest₃ with
             | ")" :: rest₄ => some (.bin op e e₂, rest₄)
