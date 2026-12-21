@@ -151,6 +151,7 @@ import Lambek.Lean2Sign.TwentySecondSlice
 import Lambek.Lean2Sign.TwentyThirdSlice
 import Lambek.Lean2Sign.TwentyFourthSlice
 import Lambek.Lean2Sign.TwentyFifthSlice
+import Lambek.Lean2Sign.TwentySixthSlice
 import Lambek.HundredTwentyNinthSlice
 import Lambek.HundredThirtiethSlice
 import Lambek.Library.LinearAlgebra
