@@ -16,9 +16,9 @@ namespace Lean2Sign
 def lean2signProject : String → Except String String :=
   lean2signRangeRest
 
-theorem projection_unread :
+theorem projection_now_returns :
     (lean2signProject (transpileFileEntrance
-        "point : [x : 3 y : 4]\npoint ' x\n")).isOk = false
+        "point : [x : 3 y : 4]\npoint ' x\n")).isOk = true
     := by native_decide
 
 /-- The structure definition still returns. -/

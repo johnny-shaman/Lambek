@@ -37,6 +37,18 @@ def readGetLine (pending : Option (String × List String))
         .ok (some s!"{xs} ' {idx}", none)
       else
         .error s!"lean2sign: unreadable get: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: name :: "." :: field ::
+      ")" :: "=" :: rhs =>
+      -- Structure projection (Lambek's
+      -- hundred-and-thirty-fourth slice):
+      -- `(point.x) = 3` is `point ' x`.
+      let rhsOk := match rhs with
+        | [n, ":=", "rfl"] => isNumTok n
+        | _ => false
+      if isVarTok name && isVarTok field && rhsOk then
+        .ok (some s!"{name} ' {field}", none)
+      else
+        .error s!"lean2sign: unreadable projection: {line}"
   | _, _ => readBranchLine pending line toks
 
 /-- The reader with get. -/
@@ -73,6 +85,13 @@ theorem roundtrip_get :
 theorem get_out_of_range_void :
     lean2signGet (transpileFileEntrance "xs : [1 2 3]\nxs ' 5\n")
       = .ok "xs : [1 2 3]\n!_\n"
+    := by native_decide
+
+/-- The projection comes back. -/
+theorem projection_returns :
+    lean2signGet (transpileFileEntrance
+        "point : [x : 3 y : 4]\npoint ' x\n")
+      = .ok "point : [x: 3 y: 4]\npoint ' x\n"
     := by native_decide
 
 /-- Earlier slices still read through. -/
