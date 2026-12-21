@@ -125,6 +125,17 @@ def powerExpVals (a : Int) (e step : Nat) (end_ : Int) :
       if v <= end_ then v :: powerExpVals a (e + step) step end_ fuel
       else []
 
+/-- Step-descriptor arithmetic range (slice 144):
+    `[0 ~+ [0 ~+ 1] ~ end]` gathers cumulative
+    sums of the step seats. -/
+def stepDescVals (a : Int) (e step : Int) (end_ : Int) :
+    Nat → List Int
+  | 0 => []
+  | fuel + 1 =>
+      if a <= end_ then
+        a :: stepDescVals (a + e) (e + step) step end_ fuel
+      else []
+
 /-- Comparison witnesses (slice 139): the right
     side stands when the comparison holds,
     absence when it does not. -/
@@ -175,6 +186,16 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.plus,
+          Tok.lbrack, Tok.num e, Tok.tilde, Tok.plus, Tok.num step,
+          Tok.rbrack, Tok.tilde, Tok.num end_, Tok.rbrack] =>
+        if step > 0 then
+          let vals := stepDescVals a e step end_ 1000
+          s!"theorem sequence{n} : (stepDescVals {a} {e} {step} {end_} 1000) = {vals} := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret,
           Tok.lbrack, Tok.num e, Tok.tilde, Tok.plus, Tok.num step,
           Tok.rbrack, Tok.tilde, Tok.num end_, Tok.rbrack] =>
