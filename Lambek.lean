@@ -153,6 +153,7 @@ import Lambek.Lean2Sign.TwentyFourthSlice
 import Lambek.Lean2Sign.TwentyFifthSlice
 import Lambek.Lean2Sign.TwentySixthSlice
 import Lambek.Lean2Sign.TwentySeventhSlice
+import Lambek.Lean2Sign.TwentyEighthSlice
 import Lambek.HundredTwentyNinthSlice
 import Lambek.HundredThirtiethSlice
 import Lambek.Library.LinearAlgebra
