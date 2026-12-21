@@ -113,6 +113,18 @@ def powerRangeVals (a : Int) (d : Nat) (end_ : Int) :
       if a <= end_ then a :: powerRangeVals (a ^ d) d end_ fuel
       else []
 
+/-- Exponent-descriptor power range (slice 141):
+    `[2 ~^ [0 ~+ 1] ~ end]` gathers `2^0, 2^1, …`
+    to the end mouth. The seat index is the
+    discrete logarithm. -/
+def powerExpVals (a : Int) (e step : Nat) (end_ : Int) :
+    Nat → List Int
+  | 0 => []
+  | fuel + 1 =>
+      let v := a ^ e
+      if v <= end_ then v :: powerExpVals a (e + step) step end_ fuel
+      else []
+
 /-- Comparison witnesses (slice 139): the right
     side stands when the comparison holds,
     absence when it does not. -/
@@ -163,6 +175,16 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret,
+          Tok.lbrack, Tok.num e, Tok.tilde, Tok.plus, Tok.num step,
+          Tok.rbrack, Tok.tilde, Tok.num end_, Tok.rbrack] =>
+        if a > 1 ∧ e ≥ 0 ∧ step > 0 then
+          let vals := powerExpVals a e.toNat step.toNat end_ 1000
+          s!"theorem sequence{n} : (powerExpVals {a} {e.toNat} {step.toNat} {end_} 1000) = {vals} := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
       | [Tok.num a, Tok.lt, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (leSign {a} {b}) = {if a <= b then s!"Value.val {b}" else "Value.void"} := rfl"
           :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
