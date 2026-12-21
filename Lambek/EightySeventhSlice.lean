@@ -8,9 +8,18 @@ import Lambek.EightySixthSlice
 -- with a warning, not an unknown Lean name.
 namespace Lambek
 
-/-- The type a body carries, by its shape. -/
+-- The type a body carries, by its shape. A
+-- product counts its nesting (slice 132, wiring
+-- slice 130): `1,2,3` is `Int × (Int × Int)`,
+-- not `Int × Int` over a threefold value.
 def typeOfBody : SExpr → String
-  | SExpr.pair _ _ => "Int × Int"
+  | SExpr.pair (SExpr.pair a b) c =>
+      "(" ++ typeOfBody (SExpr.pair a b) ++ ") × "
+        ++ typeOfBody c
+  | SExpr.pair a (SExpr.pair b c) =>
+      typeOfBody a ++ " × ("
+        ++ typeOfBody (SExpr.pair b c) ++ ")"
+  | SExpr.pair a b => typeOfBody a ++ " × " ++ typeOfBody b
   | SExpr.seqCons _ _ => "List Int"
   | SExpr.seqNil => "List Int"
   | SExpr.mouth _ (SExpr.mouth _ _) => "Int → Int → Int"

@@ -7,13 +7,12 @@ import Lambek.Lean2Sign.SixthSlice
 --     (3, 4)`, and a bare `3, 4` emits the
 --     self-equality sequent `(3, 4) = (3, 4)`.
 --   * `p : 1,2,3` emits `(1, (2, 3))` --
---     right-nested -- but the type still reads
---     `Int × Int`, not `Int × (Int × Int)`. The
---     emitted type undercounts the nesting; the
---     reader accepts the measured type as it is
---     and records the gap here rather than
---     repairing it silently. Which side should
---     move is for the Lambek side to judge.
+--     right-nested. The type first read
+--     `Int × Int`, undercounting the nesting;
+--     Lambek's hundred-and-thirty-second slice
+--     made the emitted type count it
+--     (`Int × (Int × Int)`), and the reader
+--     follows, accepting the nested type.
 --   * `p : !_ , 4` keeps the void factor:
 --     `(voidSign, 4)`.
 --   * The bundle form `p : 1 2 , 3 4`, where
@@ -48,11 +47,19 @@ def parsePair : Nat → List String →
 def readPairLine (line : String) (toks : List String) :
     Except String (Option String) :=
   match toks with
-  | "def" :: name :: ":" :: "Int" :: "×" :: "Int" :: ":=" :: rest =>
-      match parsePair 10000 rest with
-      | some (elems, []) =>
-          .ok (some s!"{name} : {String.intercalate ", " elems}")
-      | _ => .error s!"lean2sign: unreadable product definition: {line}"
+  | "def" :: name :: ":" :: rest =>
+      -- The type counts the nesting:
+      -- `Int × Int`, `Int × (Int × Int)`, ...
+      let ty := rest.takeWhile (· != ":=")
+      let body := rest.drop (ty.length + 1)
+      if ty.contains "×" &&
+          ty.all (fun t => t == "Int" || t == "×" ||
+            t == "(" || t == ")") then
+        match parsePair 10000 body with
+        | some (elems, []) =>
+            .ok (some s!"{name} : {String.intercalate ", " elems}")
+        | _ => .error s!"lean2sign: unreadable product definition: {line}"
+      else readListLine line toks
   | "theorem" :: _name :: ":" :: rest =>
       match parsePair 10000 rest with
       | some (elems, "=" :: rhs) =>
