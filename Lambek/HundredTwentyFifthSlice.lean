@@ -1,0 +1,115 @@
+import Lambek.HundredTwentyFourthSlice
+
+-- Lambek, hundred-twenty-fifth slice (2026-12-21)
+-- The map found two holes in the current path, and
+-- this slice closes both in one entrance.
+-- First, fraction definitions (slice 119) were not
+-- on the current path: `half : 3/4` ledgered as
+-- unread. They read here.
+-- Second, the sum branch ignored its threshold:
+-- `n < 3 ? 0` emitted the `n < 1 ? 0` definition
+-- and `(sum 5) = 15`, a silent wrong answer; the
+-- Sign meaning is 5 + 4 + 3 = 12. Here the
+-- threshold and base are read into the definition,
+-- and the bare-line value is computed from what
+-- was read, not from a fixed shape.
+namespace Lambek
+
+/-- Evaluate a sum branch from its read threshold
+    and base. -/
+def evalSumRead (k base : Nat) : Nat → Nat → Nat
+  | 0, _ => base
+  | fuel + 1, n =>
+      if n < k then base else n + evalSumRead k base fuel (n - 1)
+
+/-- Branch definitions with their read threshold. -/
+def branchReads (groups : List (String × List String)) :
+    List (String × Nat × Nat) :=
+  groups.filterMap (fun group =>
+    match tokenize 1000 group.1.toList, group.2 with
+    | [Tok.name name, Tok.colon, Tok.name _, Tok.question],
+      [cond, body] =>
+      match tokenize 1000 (trimLine cond).toList,
+          tokenize 1000 (trimLine body).toList with
+      | [Tok.name _, Tok.lt, Tok.num k, Tok.question, Tok.num base],
+        [Tok.name _, Tok.plus, Tok.name _, Tok.lparen,
+         Tok.name _, Tok.minus, Tok.num 1, Tok.rparen] =>
+          some (name, k.toNat, base.toNat)
+      | _, _ => none
+    | _, _ => none)
+
+/-- Emit groups through the unified entrance:
+    fractions read, branch thresholds read. -/
+def emitUnifiedGroups (defs : List (String × SExpr))
+    (kinds : List (String × String))
+    (reads : List (String × Nat × Nat)) :
+    Nat → List (String × List String) → List String
+  | _, [] => []
+  | n, (head, []) :: rest =>
+      match parseFracDef (tokenize 1000 head.toList) with
+      | some (name, num, den) =>
+        s!"def {name} : Fraction := ⟨{num}, {den}⟩"
+          :: emitUnifiedGroups defs kinds reads n rest
+      | none =>
+      match tokenize 1000 head.toList with
+      | [Tok.name name, Tok.num arg] =>
+        match reads.find? (fun r => r.1 = name) with
+        | some (_, k, base) =>
+          s!"theorem sequence{n} : ({name} {arg}) = {evalSumRead k base (arg.toNat + 1) arg.toNat} := rfl"
+            :: emitUnifiedGroups defs kinds reads (n + 1) rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+      | _ =>
+        let out := emitArithGroups defs kinds n [(head, [])]
+        out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+  | n, (head, deeper) :: rest =>
+      match tokenize 1000 head.toList, deeper with
+      | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
+        [cond, body] =>
+        match tokenize 1000 (trimLine cond).toList,
+            tokenize 1000 (trimLine body).toList with
+        | [Tok.name _, Tok.lt, Tok.num k, Tok.question, Tok.num base],
+          [Tok.name _, Tok.plus, Tok.name _, Tok.lparen,
+           Tok.name _, Tok.minus, Tok.num 1, Tok.rparen] =>
+          s!"def {name} : Nat → Nat := fun {p} => evalSumRead {k} {base} ({p} + 1) {p}"
+            :: emitUnifiedGroups defs kinds reads n rest
+        | _, _ =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+      | _, _ =>
+        let out := emitArithGroups defs kinds n [(head, deeper)]
+        out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+
+/-- The unified entrance. -/
+def transpileFileUnified (text : String) : String :=
+  let rawLines := splitLines text
+  let defs := rawLines.filterMap (fun raw =>
+    match parseSubBody (tokenize 1000 raw.toList) with
+    | some entry => some entry
+    | none =>
+    match parseLinePointFree (tokenize 1000 raw.toList) with
+    | some (Line.defn name body) => some (name, body)
+    | _ => none)
+  "import Lambek\nopen Lambek\nnamespace Signet\n"
+    ++ String.intercalate "\n"
+        (emitUnifiedGroups defs
+          (branchKinds (groupIndented rawLines))
+          (branchReads (groupIndented rawLines)) 0
+          (groupIndented rawLines))
+    ++ "\nend Signet\n"
+
+/-- Fractions are back on the path. -/
+theorem frac_on_path :
+    transpileFileUnified "half : 3/4\n"
+      = "import Lambek\nopen Lambek\nnamespace Signet\ndef half : Fraction := ⟨3, 4⟩\nend Signet\n"
+    := by native_decide
+
+/-- The threshold is read: sum 5 is 12, not 15. -/
+theorem sum_threshold_read :
+    transpileFileUnified
+        "sum : n ?\n    n < 3 ? 0\n    n + sum (n - 1)\nsum 5\n"
+      = "import Lambek\nopen Lambek\nnamespace Signet\ndef sum : Nat → Nat := fun n => evalSumRead 3 0 (n + 1) n\ntheorem sequence0 : (sum 5) = 12 := rfl\nend Signet\n"
+    := by native_decide
+
+end Lambek
