@@ -24,12 +24,11 @@ namespace Lean2Sign
 def lean2signIndent : String → Except String String :=
   lean2signOperators
 
-/-- The indented body loses its call: the
-    emitted warning line is refused rather
-    than read past. -/
-theorem indented_body_call_lost :
+/-- The indented body now keeps its call
+    (Lambek slice 143). -/
+theorem indented_body_call_now_returns :
     (lean2signIndent (transpileFileEntrance
-        "f : x ?\n    x + 1\nf 3\n")).isOk = false
+        "f : x ?\n    x + 1\nf 3\n")).isOk = true
     := by native_decide
 
 /-- The indented structure is unread. -/

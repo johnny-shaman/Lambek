@@ -313,7 +313,12 @@ def emitUnifiedGroups (defs : List (String × SExpr))
 /-- The unified entrance. -/
 def transpileFileUnified (text : String) : String :=
   let rawLines := splitLines text
-  let defs := rawLines.filterMap (fun raw =>
+  let joined := (groupIndented rawLines).filterMap
+    (fun group =>
+      match group with
+      | (head, [deeper]) => some (head ++ " " ++ trimLine deeper)
+      | _ => none)
+  let defs := (rawLines ++ joined).filterMap (fun raw =>
     match parseSubBody (tokenize 1000 raw.toList) with
     | some entry => some entry
     | none =>
