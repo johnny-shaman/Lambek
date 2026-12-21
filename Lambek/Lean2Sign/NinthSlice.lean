@@ -85,6 +85,16 @@ def readRangeLine (pending : Option (String × List String))
         .ok (some s!"[{a} ~^ [{start} ~+ {step}] ~ {end_}]", none)
       else
         .error s!"lean2sign: unreadable exponent descriptor: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: "stepDescVals" ::
+      a :: start :: step :: end_ :: _fuel :: ")" :: "=" :: rhs =>
+      -- Step descriptor (Lambek's hundred-and-
+      -- forty-fourth slice): the step itself is
+      -- a descriptor.
+      if isNumTok a && isNumTok start && isNumTok step &&
+          isNumTok end_ && rhs.head? == some "[" then
+        .ok (some s!"[{a} ~+ [{start} ~+ {step}] ~ {end_}]", none)
+      else
+        .error s!"lean2sign: unreadable step descriptor: {line}"
   | _, _ => readStructLine pending line toks
 
 /-- The reader with ranges. -/
@@ -157,6 +167,12 @@ theorem exponent_descriptor_returns :
     lean2signRange (transpileFileEntrance
         "[2 ~^ [0 ~+ 1] ~ 100000000]\n")
       = .ok "[2 ~^ [0 ~+ 1] ~ 100000000]\n"
+    := by native_decide
+
+theorem step_descriptor_returns :
+    lean2signRange (transpileFileEntrance
+        "[0 ~+ [0 ~+ 1] ~ 10]\n")
+      = .ok "[0 ~+ [0 ~+ 1] ~ 10]\n"
     := by native_decide
 
 /-- Earlier slices still read through. -/
