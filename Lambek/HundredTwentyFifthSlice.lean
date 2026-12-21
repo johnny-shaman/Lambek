@@ -89,6 +89,17 @@ def emitUnifiedGroups (defs : List (String × SExpr))
     Nat → List (String × List String) → List String
   | _, [] => []
   | n, (head, []) :: rest =>
+      match tokenize 1000 head.toList with
+      | [Tok.name name, Tok.colon, Tok.addrLit v] =>
+        s!"def {name} : Address := ⟨{v}⟩"
+          :: emitUnifiedGroups defs kinds reads pows structs n rest
+      | [Tok.name name, Tok.colon, Tok.charLit v] =>
+        s!"def {name} : Char := Char.ofNat {v}"
+          :: emitUnifiedGroups defs kinds reads pows structs n rest
+      | [Tok.name name, Tok.colon, Tok.wordLit v] =>
+        s!"def {name} : UInt64 := {v}"
+          :: emitUnifiedGroups defs kinds reads pows structs n rest
+      | _ =>
       match parseFracDef (tokenize 1000 head.toList) with
       | some (name, num, den) =>
         s!"def {name} : Fraction := ⟨{num}, {den}⟩"
