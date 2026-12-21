@@ -109,6 +109,11 @@ theorem and_returns :
       = .ok "3 & 4\n"
     := by native_decide
 
+theorem lt_returns :
+    lean2signChain (transpileFileEntrance "1 < 2\n")
+      = .ok "1 < 2\n"
+    := by native_decide
+
 /-- A broken chain comes back as written; its
     absence is on the value side. -/
 theorem chain_broken_returns :
