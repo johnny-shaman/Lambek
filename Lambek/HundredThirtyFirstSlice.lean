@@ -14,13 +14,15 @@ import Lambek.HundredThirtiethSlice
 -- 125 checks its names the same way. An unread
 -- definition lends its call no value: the call
 -- is named absence, and the ledger stays open
--- where the reading stopped.
+-- where the reading stopped. (Slice 133 later
+-- reads the `pow` shape itself; the pin below
+-- keeps an unread eight-token body.)
 namespace Lambek
 
 /-- `pow` lends its call no borrowed value. -/
 theorem pow_call_borrows_no_value :
     transpileFileEntrance
-        "pow : n ?\n n < 1 ? 1\n 2 * pow (n - 1)\npow 4\n"
+        "pow : n ?\n n < 1 ? 1\n pow (n - 1) * 2\npow 4\n"
       = "import Lambek\nopen Lambek\nnamespace Signet\naxiom unread0_open : Sign Int\naxiom unread1_open : Sign Int\naxiom unread2_open : Sign Int\n-- warning: undefined name, absence\ntheorem sequence0 : (voidSign : Sign Int) = (voidSign : Sign Int) := rfl\nend Signet\n"
     := by native_decide
 

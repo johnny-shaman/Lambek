@@ -39,31 +39,61 @@ def branchReads (groups : List (String × List String)) :
       | _, _ => none
     | _, _ => none)
 
+/-- Evaluate a multiplication branch from its read
+    threshold, base, and multiplier (slice 133). -/
+def evalPowRead (k base c : Nat) : Nat → Nat → Nat
+  | 0, _ => base
+  | fuel + 1, n =>
+      if n < k then base else c * evalPowRead k base c fuel (n - 1)
+
+/-- Multiplication branches with their read shape. -/
+def powReads (groups : List (String × List String)) :
+    List (String × Nat × Nat × Nat) :=
+  groups.filterMap (fun group =>
+    match tokenize 1000 group.1.toList, group.2 with
+    | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
+      [cond, body] =>
+      match tokenize 1000 (trimLine cond).toList,
+          tokenize 1000 (trimLine body).toList with
+      | [Tok.name p₁, Tok.lt, Tok.num k, Tok.question, Tok.num base],
+        [Tok.num c, Tok.star, Tok.name rec, Tok.lparen,
+         Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
+          if p = p₁ ∧ p = p₃ ∧ name = rec
+          then some (name, k.toNat, base.toNat, c.toNat) else none
+      | _, _ => none
+    | _, _ => none)
+
 /-- Emit groups through the unified entrance:
     fractions read, branch thresholds read. -/
 def emitUnifiedGroups (defs : List (String × SExpr))
     (kinds : List (String × String))
-    (reads : List (String × Nat × Nat)) :
+    (reads : List (String × Nat × Nat))
+    (pows : List (String × Nat × Nat × Nat)) :
     Nat → List (String × List String) → List String
   | _, [] => []
   | n, (head, []) :: rest =>
       match parseFracDef (tokenize 1000 head.toList) with
       | some (name, num, den) =>
         s!"def {name} : Fraction := ⟨{num}, {den}⟩"
-          :: emitUnifiedGroups defs kinds reads n rest
+          :: emitUnifiedGroups defs kinds reads pows n rest
       | none =>
       match tokenize 1000 head.toList with
       | [Tok.name name, Tok.num arg] =>
         match reads.find? (fun r => r.1 = name) with
         | some (_, k, base) =>
           s!"theorem sequence{n} : ({name} {arg}) = {evalSumRead k base (arg.toNat + 1) arg.toNat} := rfl"
-            :: emitUnifiedGroups defs kinds reads (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows (n + 1) rest
+        | none =>
+        match pows.find? (fun r => r.1 = name) with
+        | some (_, k, base, c) =>
+          s!"theorem sequence{n} : ({name} {arg}) = {evalPowRead k base c (arg.toNat + 1) arg.toNat} := rfl"
+            :: emitUnifiedGroups defs kinds reads pows (n + 1) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
       | _ =>
         let out := emitArithGroups defs kinds n [(head, [])]
-        out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
   | n, (head, deeper) :: rest =>
       match tokenize 1000 head.toList, deeper with
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
@@ -75,16 +105,25 @@ def emitUnifiedGroups (defs : List (String × SExpr))
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalSumRead {k} {base} ({p} + 1) {p}"
-              :: emitUnifiedGroups defs kinds reads n rest
+              :: emitUnifiedGroups defs kinds reads pows n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
+        | [Tok.name p₁, Tok.lt, Tok.num k, Tok.question, Tok.num base],
+          [Tok.num c, Tok.star, Tok.name rec, Tok.lparen,
+           Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
+          if p = p₁ ∧ p = p₃ ∧ name = rec then
+            s!"def {name} : Nat → Nat := fun {p} => evalPowRead {k} {base} {c} ({p} + 1) {p}"
+              :: emitUnifiedGroups defs kinds reads pows n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
-          out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
       | _, _ =>
         let out := emitArithGroups defs kinds n [(head, deeper)]
-        out ++ emitUnifiedGroups defs kinds reads (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
 
 /-- The unified entrance. -/
 def transpileFileUnified (text : String) : String :=
@@ -100,7 +139,8 @@ def transpileFileUnified (text : String) : String :=
     ++ String.intercalate "\n"
         (emitUnifiedGroups defs
           (branchKinds (groupIndented rawLines))
-          (branchReads (groupIndented rawLines)) 0
+          (branchReads (groupIndented rawLines))
+          (powReads (groupIndented rawLines)) 0
           (groupIndented rawLines))
     ++ "\nend Signet\n"
 
