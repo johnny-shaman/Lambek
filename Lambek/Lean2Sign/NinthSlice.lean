@@ -75,6 +75,16 @@ def readRangeLine (pending : Option (String × List String))
           none)
       else
         .error s!"lean2sign: unreadable char range: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: "powerExpVals" ::
+      a :: start :: step :: end_ :: _fuel :: ")" :: "=" :: rhs =>
+      -- Exponent descriptor (Lambek's hundred-
+      -- and-forty-first slice): the exponent
+      -- seat is itself a range.
+      if isNumTok a && isNumTok start && isNumTok step &&
+          isNumTok end_ && rhs.head? == some "[" then
+        .ok (some s!"[{a} ~^ [{start} ~+ {step}] ~ {end_}]", none)
+      else
+        .error s!"lean2sign: unreadable exponent descriptor: {line}"
   | _, _ => readStructLine pending line toks
 
 /-- The reader with ranges. -/
@@ -141,6 +151,12 @@ theorem power_range_returns :
 theorem char_range_returns :
     lean2signRange (transpileFileEntrance "[/a ~ /c]\n")
       = .ok "[/a ~ /c]\n"
+    := by native_decide
+
+theorem exponent_descriptor_returns :
+    lean2signRange (transpileFileEntrance
+        "[2 ~^ [0 ~+ 1] ~ 100000000]\n")
+      = .ok "[2 ~^ [0 ~+ 1] ~ 100000000]\n"
     := by native_decide
 
 /-- Earlier slices still read through. -/
