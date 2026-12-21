@@ -57,6 +57,24 @@ def readRangeLine (pending : Option (String × List String))
         .ok (some s!"[{a} ~{op} {step} ~ {end_}]", none)
       else
         .error s!"lean2sign: unreadable range family: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: "powerRangeVals" ::
+      a :: step :: end_ :: _fuel :: ")" :: "=" :: rhs =>
+      -- Power range (Lambek's hundred-and-
+      -- thirty-eighth slice).
+      if isNumTok a && isNumTok step && isNumTok end_ &&
+          rhs.head? == some "[" then
+        .ok (some s!"[{a} ~^ {step} ~ {end_}]", none)
+      else
+        .error s!"lean2sign: unreadable power range: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: "(" :: "List" :: "." ::
+      "range'" :: a :: len :: ")" :: "." :: "map" :: "Char" :: "." ::
+      "ofNat" :: ")" :: "=" :: rhs =>
+      -- Character range, Char the whole way.
+      if isNumTok a && isNumTok len && rhs.head? == some "[" then
+        .ok (some s!"[/{Char.ofNat a.toNat!} ~ /{Char.ofNat (a.toNat! + len.toNat! - 1)}]",
+          none)
+      else
+        .error s!"lean2sign: unreadable char range: {line}"
   | _, _ => readStructLine pending line toks
 
 /-- The reader with ranges. -/
@@ -113,6 +131,16 @@ theorem roundtrip_range_family :
         (transpileFileEntrance "[1 ~+ 2 ~ 7]\n")).map
         transpileFileEntrance
       = .ok (transpileFileEntrance "[1 ~+ 2 ~ 7]\n")
+    := by native_decide
+
+theorem power_range_returns :
+    lean2signRange (transpileFileEntrance "[2 ~^ 0 ~ 8]\n")
+      = .ok "[2 ~^ 0 ~ 8]\n"
+    := by native_decide
+
+theorem char_range_returns :
+    lean2signRange (transpileFileEntrance "[/a ~ /c]\n")
+      = .ok "[/a ~ /c]\n"
     := by native_decide
 
 /-- Earlier slices still read through. -/

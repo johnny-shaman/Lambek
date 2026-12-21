@@ -15,14 +15,14 @@ namespace Lean2Sign
 def lean2signRangeRest : String → Except String String :=
   lean2signArith
 
-theorem power_range_unread :
+theorem power_range_now_returns :
     (lean2signRangeRest (transpileFileEntrance
-        "[1 ~^ 2 ~ 8]\n")).isOk = false
+        "[1 ~^ 2 ~ 8]\n")).isOk = true
     := by native_decide
 
-theorem char_range_unread :
+theorem char_range_now_returns :
     (lean2signRangeRest (transpileFileEntrance
-        "[/a ~ /z]\n")).isOk = false
+        "[/a ~ /z]\n")).isOk = true
     := by native_decide
 
 /-- The returning family still returns. -/
