@@ -21,12 +21,27 @@ def parseArithFactor : Nat → List Tok →
       | _ => none
   | _ + 1, _ => none
 where
+  /-- Parse a power of factors (slice 135). -/
+  parseArithPower : Nat → List Tok →
+      Option (String × Int × List Tok)
+    | 0, _ => none
+    | fuel + 1, toks =>
+        match parseArithFactor fuel toks with
+        | some (str, value, Tok.caret :: rest) =>
+            match parseArithPower fuel rest with
+            | some (str', value', rest') =>
+                if value' ≥ 0 then
+                  some (s!"({str} ^ {str'})",
+                    value ^ value'.toNat, rest')
+                else none
+            | none => none
+        | other => other
   /-- Parse a product of factors. -/
   parseArithTerm : Nat → List Tok →
       Option (String × Int × List Tok)
     | 0, _ => none
     | fuel + 1, toks =>
-        match parseArithFactor fuel toks with
+        match parseArithPower fuel toks with
         | some (str, value, Tok.star :: rest) =>
             match parseArithTerm fuel rest with
             | some (str', value', rest') =>
