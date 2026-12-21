@@ -126,6 +126,8 @@ import Lambek.HundredTwentyFifthSlice
 import Lambek.HundredTwentySixthSlice
 import Lambek.HundredTwentySeventhSlice
 import Lambek.HundredTwentyEighthSlice
+import Lambek.Lean2SignFirstSlice
+import Lambek.HundredTwentyNinthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
