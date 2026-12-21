@@ -102,14 +102,15 @@ def vesselReads (rawLines : List String) :
 def sliceVals (vals : List Int) (lo hi : Nat) : List Int :=
   (vals.drop lo).take (hi + 1 - lo)
 
-/-- Power range values: `a ~^ e ~ end` gathers
-    `a^e, a^(e+1), …` to the end mouth (slice 138). -/
-def powerRangeVals (a : Int) (e : Nat) (end_ : Int) :
+/-- Power range values: `a ~^ d ~ end` gathers
+    `a, a^d, (a^d)^d, …` to the end mouth, the
+    operator applied repeatedly as in the rest
+    of the family (slice 138, corrected). -/
+def powerRangeVals (a : Int) (d : Nat) (end_ : Int) :
     Nat → List Int
   | 0 => []
   | fuel + 1 =>
-      let v := a ^ e
-      if v <= end_ then v :: powerRangeVals a (e + 1) end_ fuel
+      if a <= end_ then a :: powerRangeVals (a ^ d) d end_ fuel
       else []
 
 /-- Comparison witnesses (slice 139): the right
@@ -179,7 +180,7 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret, Tok.num e,
           Tok.tilde, Tok.num end_, Tok.rbrack] =>
-        if e ≥ 0 then
+        if a > 1 ∧ e > 1 then
           let vals := powerRangeVals a e.toNat end_ 1000
           s!"theorem sequence{n} : (powerRangeVals {a} {e.toNat} {end_} 1000) = {vals} := rfl"
             :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest

@@ -2,7 +2,7 @@ import Lambek.Lean2Sign.TwentyEighthSlice
 
 -- Lean2Sign, twenty-ninth slice (2026-12-22)
 -- The rest of the range family: the contour,
--- pinned. Measured: `[1 ~^ 2 ~ 8]` and the
+-- pinned. Measured: `[2 ~^ 2 ~ 65536]` and the
 -- character range `[/a ~ /z]` do not read on
 -- the emit path; both open as ledger axioms.
 -- The family that returns is `~+`, `~-`, `~*`
@@ -17,7 +17,7 @@ def lean2signRangeRest : String → Except String String :=
 
 theorem power_range_now_returns :
     (lean2signRangeRest (transpileFileEntrance
-        "[1 ~^ 2 ~ 8]\n")).isOk = true
+        "[2 ~^ 2 ~ 65536]\n")).isOk = true
     := by native_decide
 
 theorem char_range_now_returns :

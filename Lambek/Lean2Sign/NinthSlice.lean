@@ -134,8 +134,8 @@ theorem roundtrip_range_family :
     := by native_decide
 
 theorem power_range_returns :
-    lean2signRange (transpileFileEntrance "[2 ~^ 0 ~ 8]\n")
-      = .ok "[2 ~^ 0 ~ 8]\n"
+    lean2signRange (transpileFileEntrance "[2 ~^ 2 ~ 65536]\n")
+      = .ok "[2 ~^ 2 ~ 65536]\n"
     := by native_decide
 
 theorem char_range_returns :
