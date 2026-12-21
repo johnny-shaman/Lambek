@@ -123,6 +123,7 @@ import Lambek.HundredTwentySecondSlice
 import Lambek.HundredTwentyThirdSlice
 import Lambek.HundredTwentyFourthSlice
 import Lambek.HundredTwentyFifthSlice
+import Lambek.HundredTwentySixthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
