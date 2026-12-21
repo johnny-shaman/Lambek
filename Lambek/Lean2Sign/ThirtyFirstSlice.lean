@@ -16,7 +16,9 @@ import Lambek.Lean2Sign.ThirtiethSlice
 -- axiom lines, so nothing wrong returns.
 -- Sum and fib branches return (twelfth
 -- slice); general recursion has no emitted
--- shape yet.
+-- shape yet. (Since Lambek's hundred-and-
+-- thirty-third slice the pow branch reads
+-- and returns; the pin below records that.)
 namespace Lambek
 namespace Lean2Sign
 
@@ -24,10 +26,10 @@ namespace Lean2Sign
 def lean2signRecursion : String → Except String String :=
   lean2signProject
 
-theorem pow_branch_unread :
+theorem pow_branch_now_returns :
     (lean2signRecursion (transpileFileEntrance
         "pow : n ?\n n < 1 ? 1\n 2 * pow (n - 1)\npow 4\n")).isOk
-      = false
+      = true
     := by native_decide
 
 /-- The sum branch still returns. -/

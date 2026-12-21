@@ -20,10 +20,10 @@ namespace Lean2Sign
 def lean2signPowFix : String → Except String String :=
   lean2signRecursion
 
-theorem pow_no_longer_borrows_value :
+theorem pow_returns_with_its_own_value :
     (lean2signPowFix (transpileFileEntrance
         "pow : n ?\n n < 1 ? 1\n 2 * pow (n - 1)\npow 4\n")).isOk
-      = false
+      = true
     := by native_decide
 
 theorem sum_value_stands :

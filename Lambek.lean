@@ -161,6 +161,7 @@ import Lambek.HundredTwentyNinthSlice
 import Lambek.HundredThirtiethSlice
 import Lambek.HundredThirtyFirstSlice
 import Lambek.HundredThirtySecondSlice
+import Lambek.HundredThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex

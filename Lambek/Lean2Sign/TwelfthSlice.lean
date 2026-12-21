@@ -37,6 +37,14 @@ def readBranchLine (pending : Option (String × List String))
           none)
       else
         .error s!"lean2sign: unreadable branch: {line}"
+  | none, "def" :: name :: ":" :: "Nat" :: "→" :: "Nat" :: ":=" ::
+      "fun" :: "n" :: "=>" :: "evalPowRead" :: t :: b :: m ::
+      "(" :: "n" :: "+" :: "1" :: ")" :: "n" :: [] =>
+      if isVarTok name && isNumTok t && isNumTok b && isNumTok m then
+        .ok (some s!"{name} : n ?\n    n < {t} ? {b}\n    {m} * {name} (n - 1)",
+          none)
+      else
+        .error s!"lean2sign: unreadable branch: {line}"
   | none, "def" :: name :: ":" :: "Nat" :: "→" :: "Nat" :: [] =>
       if isVarTok name then
         .ok (none, some ("pattern:" ++ name, []))
@@ -102,6 +110,14 @@ theorem roundtrip_fib_branch :
         transpileFileEntrance
       = .ok (transpileFileEntrance
         "fib : n ?\n    n < 2 ? n\n    (fib (n - 1)) + (fib (n - 2))\nfib 10\n")
+    := by native_decide
+
+/-- The pow branch comes back (Lambek's
+    hundred-and-thirty-third slice). -/
+theorem pow_branch_returns :
+    lean2signBranch (transpileFileEntrance
+        "pow : n ?\n    n < 1 ? 1\n    2 * pow (n - 1)\npow 4\n")
+      = .ok "pow : n ?\n    n < 1 ? 1\n    2 * pow (n - 1)\npow 4\n"
     := by native_decide
 
 /-- Earlier slices still read through. -/
