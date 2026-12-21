@@ -63,37 +63,67 @@ def powReads (groups : List (String × List String)) :
       | _, _ => none
     | _, _ => none)
 
+/-- Struct definitions in the file: name and fields,
+    for projection (slice 134). -/
+def structReads (rawLines : List String) :
+    List (String × List (String × Int)) :=
+  rawLines.filterMap (fun raw =>
+    match tokenize 1000 raw.toList with
+    | Tok.name name :: Tok.colon :: Tok.lbrack :: rest =>
+        match rest.reverse with
+        | Tok.rbrack :: innerRev =>
+            match parseStructFields innerRev.reverse with
+            | some fields =>
+                if fields.isEmpty then none else some (name, fields)
+            | none => none
+        | _ => none
+    | _ => none)
+
 /-- Emit groups through the unified entrance:
     fractions read, branch thresholds read. -/
 def emitUnifiedGroups (defs : List (String × SExpr))
     (kinds : List (String × String))
     (reads : List (String × Nat × Nat))
-    (pows : List (String × Nat × Nat × Nat)) :
+    (pows : List (String × Nat × Nat × Nat))
+    (structs : List (String × List (String × Int))) :
     Nat → List (String × List String) → List String
   | _, [] => []
   | n, (head, []) :: rest =>
       match parseFracDef (tokenize 1000 head.toList) with
       | some (name, num, den) =>
         s!"def {name} : Fraction := ⟨{num}, {den}⟩"
-          :: emitUnifiedGroups defs kinds reads pows n rest
+          :: emitUnifiedGroups defs kinds reads pows structs n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.name name, Tok.apos, Tok.name field] =>
+        match structs.find? (fun s => s.1 = name) with
+        | some (_, fields) =>
+          match fields.find? (fun f => f.1 = field) with
+          | some (_, value) =>
+            s!"theorem sequence{n} : ({name}.{field}) = {value} := rfl"
+              :: emitUnifiedGroups defs kinds reads pows structs (n + 1) rest
+          | none =>
+            s!"-- warning: absent field, absence\ntheorem sequence{n} : (voidSign : Sign Int) = (voidSign : Sign Int) := rfl"
+              :: emitUnifiedGroups defs kinds reads pows structs (n + 1) rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs (n + out.length) rest
       | [Tok.name name, Tok.num arg] =>
         match reads.find? (fun r => r.1 = name) with
         | some (_, k, base) =>
           s!"theorem sequence{n} : ({name} {arg}) = {evalSumRead k base (arg.toNat + 1) arg.toNat} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs (n + 1) rest
         | none =>
         match pows.find? (fun r => r.1 = name) with
         | some (_, k, base, c) =>
           s!"theorem sequence{n} : ({name} {arg}) = {evalPowRead k base c (arg.toNat + 1) arg.toNat} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs (n + 1) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs (n + out.length) rest
       | _ =>
         let out := emitArithGroups defs kinds n [(head, [])]
-        out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows structs (n + out.length) rest
   | n, (head, deeper) :: rest =>
       match tokenize 1000 head.toList, deeper with
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
@@ -105,25 +135,25 @@ def emitUnifiedGroups (defs : List (String × SExpr))
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalSumRead {k} {base} ({p} + 1) {p}"
-              :: emitUnifiedGroups defs kinds reads pows n rest
+              :: emitUnifiedGroups defs kinds reads pows structs n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs (n + out.length) rest
         | [Tok.name p₁, Tok.lt, Tok.num k, Tok.question, Tok.num base],
           [Tok.num c, Tok.star, Tok.name rec, Tok.lparen,
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalPowRead {k} {base} {c} ({p} + 1) {p}"
-              :: emitUnifiedGroups defs kinds reads pows n rest
+              :: emitUnifiedGroups defs kinds reads pows structs n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs (n + out.length) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
-          out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs (n + out.length) rest
       | _, _ =>
         let out := emitArithGroups defs kinds n [(head, deeper)]
-        out ++ emitUnifiedGroups defs kinds reads pows (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows structs (n + out.length) rest
 
 /-- The unified entrance. -/
 def transpileFileUnified (text : String) : String :=
@@ -140,7 +170,8 @@ def transpileFileUnified (text : String) : String :=
         (emitUnifiedGroups defs
           (branchKinds (groupIndented rawLines))
           (branchReads (groupIndented rawLines))
-          (powReads (groupIndented rawLines)) 0
+          (powReads (groupIndented rawLines))
+          (structReads rawLines) 0
           (groupIndented rawLines))
     ++ "\nend Signet\n"
 
