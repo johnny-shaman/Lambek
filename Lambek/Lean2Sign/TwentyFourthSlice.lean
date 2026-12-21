@@ -18,19 +18,19 @@ namespace Lean2Sign
 def lean2signCompare : String → Except String String :=
   lean2signSelfhost
 
-theorem and_unread :
+theorem and_now_returns :
     (lean2signCompare (transpileFileEntrance
-        "3 & 4\n")).isOk = false
+        "3 & 4\n")).isOk = true
     := by native_decide
 
-theorem le_unread :
+theorem le_now_returns :
     (lean2signCompare (transpileFileEntrance
-        "1 <= 2\n")).isOk = false
+        "1 <= 2\n")).isOk = true
     := by native_decide
 
-theorem eq_unread :
+theorem eq_now_returns :
     (lean2signCompare (transpileFileEntrance
-        "3 == 3\n")).isOk = false
+        "3 == 3\n")).isOk = true
     := by native_decide
 
 /-- The strict chain still returns. -/

@@ -39,6 +39,31 @@ def readChainLine (pending : Option (String × List String))
         .ok (some s!"{a} < {b} < {c}", none)
       else
         .error s!"lean2sign: unreadable chain: {line}"
+  | none, "theorem" :: _name :: ":" :: "(" :: fn :: a :: b :: ")" ::
+      "=" :: rhs =>
+      -- Single comparisons and `&` (Lambek's
+      -- hundred-and-thirty-ninth slice).
+      let op := match fn with
+        | "leSign" => some "<="
+        | "eqSign" => some "=="
+        | "gtSign" => some ">"
+        | "ltSign" => some "<"
+        | "geSign" => some ">="
+        | _ => none
+      match op with
+      | some o =>
+          if isNumTok a && isNumTok b && rhs.head? == some "Value" then
+            .ok (some s!"{a} {o} {b}", none)
+          else
+            .error s!"lean2sign: unreadable comparison: {line}"
+      | none => readRangeLine pending line toks
+  | none, "theorem" :: _name :: ":" :: "(" :: "andSign" :: "(" ::
+      "Value" :: "." :: "val" :: a :: ")" :: "(" :: "Value" :: "." ::
+      "val" :: b :: ")" :: ")" :: "=" :: rhs =>
+      if isNumTok a && isNumTok b && rhs.head? == some "Value" then
+        .ok (some s!"{a} & {b}", none)
+      else
+        .error s!"lean2sign: unreadable and: {line}"
   | _, _ => readRangeLine pending line toks
 
 /-- The reader with comparison chains. -/
@@ -67,6 +92,21 @@ theorem roundtrip_chain :
     (lean2signChain (transpileFileEntrance "1 < 2 < 3\n")).map
         transpileFileEntrance
       = .ok (transpileFileEntrance "1 < 2 < 3\n")
+    := by native_decide
+
+theorem le_returns :
+    lean2signChain (transpileFileEntrance "1 <= 2\n")
+      = .ok "1 <= 2\n"
+    := by native_decide
+
+theorem eq_returns :
+    lean2signChain (transpileFileEntrance "3 == 3\n")
+      = .ok "3 == 3\n"
+    := by native_decide
+
+theorem and_returns :
+    lean2signChain (transpileFileEntrance "3 & 4\n")
+      = .ok "3 & 4\n"
     := by native_decide
 
 /-- A broken chain comes back as written; its
