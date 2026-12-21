@@ -148,6 +148,7 @@ import Lambek.Lean2Sign.NineteenthSlice
 import Lambek.Lean2Sign.TwentiethSlice
 import Lambek.Lean2Sign.TwentyFirstSlice
 import Lambek.Lean2Sign.TwentySecondSlice
+import Lambek.Lean2Sign.TwentyThirdSlice
 import Lambek.HundredTwentyNinthSlice
 import Lambek.HundredThirtiethSlice
 import Lambek.Library.LinearAlgebra
