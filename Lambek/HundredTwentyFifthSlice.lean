@@ -158,6 +158,16 @@ def andSign (a b : Value Int) : Value Int :=
   | Value.val _ => b
   | Value.void => Value.void
 
+/-- Spread-seat definitions (slice 146):
+    `f : [~s] ? s` gathers its arguments. -/
+def spreadReads (rawLines : List String) : List String :=
+  rawLines.filterMap (fun raw =>
+    match tokenize 1000 raw.toList with
+    | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+        Tok.name seat, Tok.rbrack, Tok.question, Tok.name body] =>
+      if seat = body then some name else none
+    | _ => none)
+
 /-- Emit groups through the unified entrance:
     fractions read, branch thresholds read. -/
 def emitUnifiedGroups (defs : List (String × SExpr))
@@ -165,74 +175,107 @@ def emitUnifiedGroups (defs : List (String × SExpr))
     (reads : List (String × Nat × Nat))
     (pows : List (String × Nat × Nat × Nat))
     (structs : List (String × List (String × Int)))
-    (vessels : List (String × List Int)) :
+    (vessels : List (String × List Int))
+    (spreads : List String) :
     Nat → List (String × List String) → List String
   | _, [] => []
   | n, (head, []) :: rest =>
       match tokenize 1000 head.toList with
       | [Tok.name name, Tok.colon, Tok.addrLit v] =>
         s!"def {name} : Address := ⟨{v}⟩"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
       | [Tok.name name, Tok.colon, Tok.charLit v] =>
         s!"def {name} : Char := Char.ofNat {v}"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
       | [Tok.name name, Tok.colon, Tok.wordLit v] =>
         s!"def {name} : UInt64 := {v}"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
       | _ =>
       match parseFracDef (tokenize 1000 head.toList) with
       | some (name, num, den) =>
         s!"def {name} : Fraction := ⟨{num}, {den}⟩"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name seat, Tok.rbrack, Tok.question, Tok.name body] =>
+        if seat = body then
+          s!"def {name} : List Int → List Int := fun {seat} => {seat}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
+      | Tok.name name :: Tok.num first :: restToks =>
+        let nums := (Tok.num first :: restToks).filterMap (fun t =>
+          match t with
+          | Tok.num v => some v
+          | _ => none)
+        if spreads.contains name ∧ nums.length = restToks.length + 1 then
+          s!"theorem sequence{n} : ({name} {nums}) = {nums} := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
+        else if restToks.isEmpty then
+          match reads.find? (fun r => r.1 = name) with
+          | some (_, k, base) =>
+            s!"theorem sequence{n} : ({name} {first}) = {evalSumRead k base (first.toNat + 1) first.toNat} := rfl"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
+          | none =>
+          match pows.find? (fun r => r.1 = name) with
+          | some (_, k, base, c) =>
+            s!"theorem sequence{n} : ({name} {first}) = {evalPowRead k base c (first.toNat + 1) first.toNat} := rfl"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
+          | none =>
+            let out := emitArithGroups defs kinds n [(head, [])]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.plus,
           Tok.lbrack, Tok.num e, Tok.tilde, Tok.plus, Tok.num step,
           Tok.rbrack, Tok.tilde, Tok.num end_, Tok.rbrack] =>
         if step > 0 then
           let vals := stepDescVals a e step end_ 1000
           s!"theorem sequence{n} : (stepDescVals {a} {e} {step} {end_} 1000) = {vals} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret,
           Tok.lbrack, Tok.num e, Tok.tilde, Tok.plus, Tok.num step,
           Tok.rbrack, Tok.tilde, Tok.num end_, Tok.rbrack] =>
         if a > 1 ∧ e ≥ 0 ∧ step > 0 then
           let vals := powerExpVals a e.toNat step.toNat end_ 1000
           s!"theorem sequence{n} : (powerExpVals {a} {e.toNat} {step.toNat} {end_} 1000) = {vals} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.num a, Tok.lt, Tok.num b] =>
         s!"theorem sequence{n} : (ltSign {a} {b}) = {if a < b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
       | [Tok.num a, Tok.lt, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (leSign {a} {b}) = {if a <= b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
       | [Tok.num a, Tok.gt, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (geSign {a} {b}) = {if a >= b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
       | [Tok.num a, Tok.gt, Tok.num b] =>
         s!"theorem sequence{n} : (gtSign {a} {b}) = {if a > b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
       | [Tok.num a, Tok.eq, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (eqSign {a} {b}) = {if a = b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
       | [Tok.num a, Tok.amp, Tok.num b] =>
         s!"theorem sequence{n} : (andSign (Value.val {a}) (Value.val {b})) = Value.val {b} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret, Tok.num e,
           Tok.tilde, Tok.num end_, Tok.rbrack] =>
         if a > 1 ∧ e > 1 then
           let vals := powerRangeVals a e.toNat end_ 1000
           s!"theorem sequence{n} : (powerRangeVals {a} {e.toNat} {end_} 1000) = {vals} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.lbrack, Tok.slash, Tok.name lo, Tok.tilde,
           Tok.slash, Tok.name hi, Tok.rbrack] =>
         match lo.toList, hi.toList with
@@ -242,64 +285,51 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           let vals := (List.range count).map
             (fun i => s!"Char.ofNat {loN + i}")
           s!"theorem sequence{n} : ((List.range' {loN} {count}).map Char.ofNat) = [{String.intercalate ", " vals}] := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.name name, Tok.apos, Tok.lbrack, Tok.num lo,
           Tok.tilde, Tok.num hi, Tok.rbrack] =>
         match vessels.find? (fun v => v.1 = name) with
         | some (_, vals) =>
           if lo ≥ 0 ∧ hi ≥ lo then
             s!"theorem sequence{n} : (({name}.drop {lo.toNat}).take {hi.toNat + 1 - lo.toNat}) = {sliceVals vals lo.toNat hi.toNat} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
           else
             let out := emitArithGroups defs kinds n [(head, [])]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.name name, Tok.apos, Tok.num lo, Tok.tilde] =>
         match vessels.find? (fun v => v.1 = name) with
         | some (_, vals) =>
           if lo ≥ 0 then
             s!"theorem sequence{n} : ({name}.drop {lo.toNat}) = {vals.drop lo.toNat} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
           else
             let out := emitArithGroups defs kinds n [(head, [])]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.name name, Tok.apos, Tok.name field] =>
         match structs.find? (fun s => s.1 = name) with
         | some (_, fields) =>
           match fields.find? (fun f => f.1 = field) with
           | some (_, value) =>
             s!"theorem sequence{n} : ({name}.{field}) = {value} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
           | none =>
             s!"-- warning: absent field, absence\ntheorem sequence{n} : (voidSign : Sign Int) = (voidSign : Sign Int) := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + 1) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
-      | [Tok.name name, Tok.num arg] =>
-        match reads.find? (fun r => r.1 = name) with
-        | some (_, k, base) =>
-          s!"theorem sequence{n} : ({name} {arg}) = {evalSumRead k base (arg.toNat + 1) arg.toNat} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
-        | none =>
-        match pows.find? (fun r => r.1 = name) with
-        | some (_, k, base, c) =>
-          s!"theorem sequence{n} : ({name} {arg}) = {evalPowRead k base c (arg.toNat + 1) arg.toNat} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels (n + 1) rest
-        | none =>
-          let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | _ =>
         let out := emitArithGroups defs kinds n [(head, [])]
-        out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
   | n, (head, deeper) :: rest =>
       match tokenize 1000 head.toList, deeper with
       | [Tok.name name, Tok.colon], _::_ =>
@@ -309,7 +339,7 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         | some fields =>
           if fields.isEmpty then
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
           else
             let typeName := name ++ "Struct"
             let fieldDecls := String.intercalate "\n  "
@@ -317,10 +347,10 @@ def emitUnifiedGroups (defs : List (String × SExpr))
             let fieldVals := String.intercalate ", "
               (fields.map (fun fv => s!"{fv.1} := {fv.2}"))
             s!"structure {typeName} where\n  {fieldDecls}\ndef {name} : {typeName} := \u007b {fieldVals} \u007d"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
@@ -330,25 +360,25 @@ def emitUnifiedGroups (defs : List (String × SExpr))
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalSumRead {k} {base} ({p} + 1) {p}"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
         | [Tok.name p₁, Tok.lt, Tok.num k, Tok.question, Tok.num base],
           [Tok.num c, Tok.star, Tok.name rec, Tok.lparen,
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalPowRead {k} {base} {c} ({p} + 1) {p}"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels n rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
       | _, _ =>
         let out := emitArithGroups defs kinds n [(head, deeper)]
-        out ++ emitUnifiedGroups defs kinds reads pows structs vessels (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads (n + out.length) rest
 
 /-- The unified entrance. -/
 def transpileFileUnified (text : String) : String :=
@@ -382,7 +412,8 @@ def transpileFileUnified (text : String) : String :=
           (branchReads (groupIndented rawLines))
           (powReads (groupIndented rawLines))
           (structReads (rawLines ++ syntheticStructs))
-          (vesselReads rawLines) 0
+          (vesselReads rawLines)
+          (spreadReads rawLines) 0
           (groupIndented rawLines))
     ++ "\nend Signet\n"
 
