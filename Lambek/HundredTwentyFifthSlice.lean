@@ -1258,6 +1258,16 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         deeper@(_ :: _ :: _ :: _) =>
         s!"axiom {name}_branch_open : Int → Int\ndef {name} : Int → Int := fun {p} => {name}_branch_open {p}"
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.lbrack,
+          Tok.tilde, Tok.name toks, Tok.rbrack, Tok.lbrack,
+          Tok.tilde, Tok.name tab, Tok.rbrack, Tok.lbrack,
+          Tok.tilde, Tok.name bk, Tok.rbrack, Tok.name ntab,
+          Tok.name mSeat, Tok.name ndSeat, Tok.lbrack,
+          Tok.tilde, Tok.name restSeat, Tok.rbrack, Tok.rbrack,
+          Tok.question],
+        deeper@(_ :: _ :: _) =>
+        s!"axiom {name}_branch_open : List Int → List Int → List Int → Int → Int → Int → List Int → List Int\ndef {name} : List Int → List Int → List Int → Int → Int → Int → List Int → List Int := fun {toks} {tab} {bk} {ntab} {mSeat} {ndSeat} {restSeat} => {name}_branch_open {toks} {tab} {bk} {ntab} {mSeat} {ndSeat} {restSeat}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
