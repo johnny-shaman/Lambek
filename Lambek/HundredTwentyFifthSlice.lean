@@ -1355,6 +1355,21 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         deeper@(_ :: _) =>
         s!"axiom {name}_branch_open : List Int → List Int → List Int → Int → List Int → List Int\ndef {name} : List Int → List Int → List Int → Int → List Int → List Int := fun {rt} {tab} {bk} {ntab} {tl} => {name}_branch_open {rt} {tab} {bk} {ntab} {tl}"
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.name cell, Tok.name c,
+          Tok.name i, Tok.name entry, Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → Int → Int → List Int → List Int\ndef {name} : List Int → Int → Int → List Int → List Int := fun {cell} {c} {i} {entry} => {name}_branch_open {cell} {c} {i} {entry}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.name cell, Tok.name i,
+          Tok.name entry, Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → Int → List Int → List Int\ndef {name} : List Int → Int → List Int → List Int := fun {cell} {i} {entry} => {name}_branch_open {cell} {i} {entry}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.name cell, Tok.name c,
+          Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → Int → List Int\ndef {name} : List Int → Int → List Int := fun {cell} {c} => {name}_branch_open {cell} {c}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
