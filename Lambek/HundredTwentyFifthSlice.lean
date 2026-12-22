@@ -654,6 +654,17 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         else
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name seat, Tok.rbrack, Tok.name i, Tok.name j,
+          Tok.question, Tok.name g, Tok.lparen, Tok.name body,
+          Tok.apos, Tok.lbrack, Tok.name x, Tok.tilde,
+          Tok.name y, Tok.rbrack, Tok.rparen, Tok.num z] =>
+        if seat = body ∧ i = x ∧ j = y then
+          s!"axiom {g}_open : List Int → Int → List Int\ndef {name} : List Int → Nat → Nat → List Int := fun {seat} {i} {j} => {g}_open (({seat}.drop {i}).take ({j} + 1 - {i})) {z}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | [Tok.name name, Tok.minus, Tok.num first] =>
         match eqs.find? (fun r => r.1 = name) with
         | some (_, k, v, w) =>
