@@ -411,6 +411,15 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi (n + out.length) rest
+      | [Tok.hash, Tok.name name, Tok.colon, Tok.lbrack,
+          Tok.tilde, Tok.name seat, Tok.rbrack, Tok.question,
+          Tok.name f, Tok.name body] =>
+        if seat = body then
+          s!"axiom {f}_open : List Int → List Int\ndef {name} : List Int → List Int := fun {seat} => {f}_open {seat}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
           Tok.name b, Tok.rbrack, Tok.lbrack, Tok.tilde,
           Tok.name tl, Tok.rbrack, Tok.question, Tok.name body] =>
