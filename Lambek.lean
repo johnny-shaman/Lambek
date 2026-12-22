@@ -225,6 +225,7 @@ import Lambek.Lean2Sign.FiftyFourthSlice
 import Lambek.Lean2Sign.FiftyFifthSlice
 import Lambek.Lean2Sign.FiftySixthSlice
 import Lambek.Lean2Sign.FiftySeventhSlice
+import Lambek.Lean2Sign.FiftyEighthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
