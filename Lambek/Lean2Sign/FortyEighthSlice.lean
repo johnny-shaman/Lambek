@@ -22,7 +22,7 @@ theorem comment_is_silent_call_contour :
 theorem tab_body_unread_contour :
     (transpileFileEntrance
       "isDigit : n ?\n\t(n >= 48) & (n <= 57) & n\n").contains
-      "unread0_open"
+      "unread0_open" = false
     := by native_decide
 
 theorem lexer_fragment_still_returns :

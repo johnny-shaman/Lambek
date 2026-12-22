@@ -564,6 +564,16 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         let out := emitArithGroups defs kinds n [(head, deeper)]
         out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits (n + out.length) rest
 
+/-- Join a single deeper body to its head,
+    except a structure head. -/
+def joinSingleGroup :
+    (String × List String) → (String × List String)
+  | (head, [body]) =>
+      match tokenize 1000 head.toList with
+      | [Tok.name _, Tok.colon] => (head, [body])
+      | _ => (head ++ " " ++ trimLine body, [])
+  | group => group
+
 /-- A backtick comment line carries no seat. -/
 def isCommentLine (raw : String) : Bool :=
   (String.ofList (raw.toList.dropWhile
@@ -602,15 +612,15 @@ def transpileFileUnified (text : String) : String :=
           (branchReads (groupIndented rawLines))
           (powReads (groupIndented rawLines))
           (structReads (rawLines ++ syntheticStructs))
-          (vesselReads rawLines)
-          (spreadReads rawLines)
-          (delayReads rawLines)
-          (mixedReads rawLines)
-          (refReads rawLines)
-          (defaultReads rawLines)
-          (namedReads rawLines)
-          (digitReads rawLines) 0
-          (groupIndented rawLines))
+          (vesselReads (rawLines ++ joined))
+          (spreadReads (rawLines ++ joined))
+          (delayReads (rawLines ++ joined))
+          (mixedReads (rawLines ++ joined))
+          (refReads (rawLines ++ joined))
+          (defaultReads (rawLines ++ joined))
+          (namedReads (rawLines ++ joined))
+          (digitReads (rawLines ++ joined)) 0
+          ((groupIndented rawLines).map joinSingleGroup))
     ++ "\nend Signet\n"
 
 /-- Fractions are back on the path. -/

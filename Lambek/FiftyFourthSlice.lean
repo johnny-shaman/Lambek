@@ -21,9 +21,11 @@ theorem operator_table_tiers :
     lookupTier operatorTable "+" = some 14
       ∧ lookupTier operatorTable "'" = some 18 := ⟨rfl, rfl⟩
 
-/-- Indentation: depth of a line is its leading spaces. -/
+/-- Indentation: depth of a line is its leading
+    spaces, a tab counting as four. -/
 def indentDepth (line : String) : Nat :=
-  (line.toList.takeWhile (· == ' ')).length
+  (line.toList.takeWhile (fun c => c == ' ' || c == '\t')).foldl
+    (fun acc c => acc + if c == '\t' then 4 else 1) 0
 
 theorem indent_depth :
     indentDepth "    x" = 4 := by native_decide

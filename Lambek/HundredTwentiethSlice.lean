@@ -18,7 +18,8 @@ namespace Lambek
 
 /-- Trim leading spaces of a deeper line. -/
 def trimLine (raw : String) : String :=
-  String.ofList (raw.toList.dropWhile (fun c => c == ' '))
+  String.ofList (raw.toList.dropWhile
+    (fun c => c == ' ' || c == '\t'))
 
 /-- The sum branch shape. -/
 def isSumGroup (head : String) (deeper : List String) : Bool :=
