@@ -38,6 +38,7 @@ inductive Tok where
   | eq : Tok
   | amp : Tok
   | gt : Tok
+  | bar : Tok
   | fracLit : Int → Int → Tok
 deriving DecidableEq, Repr
 
@@ -105,6 +106,7 @@ def tokenize : Nat → List Char → List Tok
       else if c == '<' then Tok.lt :: tokenize fuel rest
       else if c == '>' then Tok.gt :: tokenize fuel rest
       else if c == '&' then Tok.amp :: tokenize fuel rest
+      else if c == '|' then Tok.bar :: tokenize fuel rest
       else if c == '=' then Tok.eq :: tokenize fuel rest
       else if c == '\'' then Tok.apos :: tokenize fuel rest
       else if c == '#' then Tok.hash :: tokenize fuel rest

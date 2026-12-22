@@ -236,6 +236,12 @@ def digitReads (rawLines : List String) :
       if seat = a ∧ seat = b ∧ seat = c then
         some (name, lo, hi)
       else none
+    | [Tok.name name, Tok.colon, Tok.name seat, Tok.question,
+        Tok.charLit lo, Tok.lt, Tok.eq, Tok.name a, Tok.lt,
+        Tok.eq, Tok.charLit hi] =>
+      if seat = a then
+        some (name, Int.ofNat lo, Int.ofNat hi)
+      else none
     | _ => none)
 
 /-- Guarded branch definitions (slice 162):
@@ -307,6 +313,15 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           Tok.eq, Tok.num hi, Tok.rparen, Tok.amp, Tok.name c] =>
         if seat = a ∧ seat = b ∧ seat = c then
           s!"def {name} : Int → Value Int := fun {seat} => andSign (andSign (geSign {seat} {lo}) (leSign {seat} {hi})) (Value.val {seat})"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.name seat, Tok.question,
+          Tok.charLit lo, Tok.lt, Tok.eq, Tok.name a, Tok.lt,
+          Tok.eq, Tok.charLit hi] =>
+        if seat = a then
+          s!"def {name} : Int → Value Int := fun {seat} => andSign (andSign (leSign {lo} {seat}) (leSign {seat} {hi})) (Value.val {seat})"
             :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards n rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
