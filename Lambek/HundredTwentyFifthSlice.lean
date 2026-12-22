@@ -1183,6 +1183,24 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         deeper@(_ :: _ :: _ :: _) =>
         s!"axiom {name}_branch_open : List Int → List Int → Int\ndef {name} : List Int → List Int → Int := fun {a} {b} => {name}_branch_open {a} {b}"
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.lbrack,
+          Tok.tilde, Tok.name toks, Tok.rbrack, Tok.lbrack,
+          Tok.tilde, Tok.name tab, Tok.rbrack, Tok.lbrack,
+          Tok.tilde, Tok.name bk, Tok.rbrack, Tok.name ntab,
+          Tok.lbrack, Tok.tilde, Tok.name restSeat, Tok.rbrack,
+          Tok.rbrack, Tok.question],
+        [guard, fallback] =>
+        match tokenize 1000 (trimLine guard).toList with
+        | Tok.name g :: Tok.apos :: Tok.num one :: Tok.colon :: _ =>
+          if restSeat = g then
+            s!"axiom {name}_branch_open : List Int → List Int → List Int → Int → List Int → List Int\naxiom {name}_fallback_open : List Int → List Int → List Int → Int → List Int → List Int\ndef {name} : List Int → List Int → List Int → Int → List Int → List Int := fun {toks} {tab} {bk} {ntab} {restSeat} => if {one} < {restSeat}.length then {name}_branch_open {toks} {tab} {bk} {ntab} {restSeat} else {name}_fallback_open {toks} {tab} {bk} {ntab} {restSeat}"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+        | _ =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
