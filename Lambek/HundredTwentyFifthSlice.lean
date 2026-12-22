@@ -324,6 +324,11 @@ def eqReads (groups : List (String × List String)) :
         [Tok.name g, Tok.eq, Tok.num k, Tok.colon, Tok.num v],
         [Tok.num w] =>
         if seat = g then some (name, k, v, w) else none
+      | [Tok.name name, Tok.colon, Tok.name seat, Tok.question],
+        [Tok.name g, Tok.eq, Tok.minus, Tok.num k, Tok.colon,
+          Tok.num v],
+        [Tok.num w] =>
+        if seat = g then some (name, -k, v, w) else none
       | _, _, _ => none
     | _ => none)
 
@@ -537,6 +542,14 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         else
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs (n + out.length) rest
+      | [Tok.name name, Tok.minus, Tok.num first] =>
+        match eqs.find? (fun r => r.1 = name) with
+        | some (_, k, v, w) =>
+          s!"theorem sequence{n} : ({name} (-{first})) = {if -first = k then v else w} := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs (n + 1) rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs (n + out.length) rest
       | Tok.name name :: Tok.num first :: restToks =>
         let nums := (Tok.num first :: restToks).filterMap (fun t =>
           match t with
@@ -560,7 +573,7 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         else if restToks.isEmpty then
           match eqs.find? (fun r => r.1 = name) with
           | some (_, k, v, w) =>
-            s!"theorem sequence{n} : ({name} {first}) = {if first = k then v else w} := rfl"
+            s!"theorem sequence{n} : ({name} {if first < 0 then s!"({first})" else s!"{first}"}) = {if first = k then v else w} := rfl"
               :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs (n + 1) rest
           | none =>
           match chars.find? (fun r => r.1 = name) with
@@ -800,6 +813,15 @@ def emitUnifiedGroups (defs : List (String × SExpr))
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalPowRead {k} {base} {c} ({p} + 1) {p}"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs (n + out.length) rest
+        | [Tok.name g, Tok.eq, Tok.minus, Tok.num k, Tok.colon,
+            Tok.num v],
+          [Tok.num w] =>
+          if p = g then
+            s!"def {name} : Int → Int := fun {p} => if {p} = -{k} then {v} else {w}"
               :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
