@@ -564,9 +564,15 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         let out := emitArithGroups defs kinds n [(head, deeper)]
         out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits (n + out.length) rest
 
+/-- A backtick comment line carries no seat. -/
+def isCommentLine (raw : String) : Bool :=
+  (String.ofList (raw.toList.dropWhile
+    (fun c => c == ' ' || c == '\t'))).startsWith "`"
+
 /-- The unified entrance. -/
 def transpileFileUnified (text : String) : String :=
-  let rawLines := splitLines text
+  let rawLines := (splitLines text).filter
+    (fun raw => !isCommentLine raw)
   let joined := (groupIndented rawLines).filterMap
     (fun group =>
       match group with

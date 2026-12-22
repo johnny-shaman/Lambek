@@ -16,7 +16,7 @@ namespace Lean2Sign
 
 theorem comment_is_silent_call_contour :
     (transpileFileEntrance "`comment`\nhalf : 3/4\n").contains
-      "(comment voidSign)"
+      "(comment voidSign)" = false
     := by native_decide
 
 theorem tab_body_unread_contour :
