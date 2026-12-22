@@ -273,6 +273,12 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.num a, Tok.plus, Tok.void] =>
+        s!"theorem sequence{n} : (addValue (Value.val {a}) Value.void) = Value.val {a} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits (n + 1) rest
+      | [Tok.void, Tok.plus, Tok.num a] =>
+        s!"theorem sequence{n} : (addValue Value.void (Value.val {a})) = Value.val {a} := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits (n + 1) rest
       | [Tok.name name, Tok.colon, Tok.name seat, Tok.question,
           Tok.lparen, Tok.name a, Tok.gt, Tok.eq, Tok.num lo,
           Tok.rparen, Tok.amp, Tok.lparen, Tok.name b, Tok.lt,

@@ -185,6 +185,7 @@ import Lambek.HundredFiftyThirdSlice
 import Lambek.HundredFiftyFourthSlice
 import Lambek.HundredFiftyFifthSlice
 import Lambek.HundredFiftySixthSlice
+import Lambek.HundredFiftySeventhSlice
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Lean2Sign.ThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtyFourthSlice

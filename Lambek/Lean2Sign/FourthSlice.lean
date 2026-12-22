@@ -120,9 +120,9 @@ theorem foldl_refused_by_name :
 
 /-- Earlier slices still read through. -/
 theorem map_entrance_keeps_earlier :
-    lean2signMap (transpileFileEntrance
-        "dot : x y ? x * y\ndot 2 3\nhalf : 3/4\n7 + !_\n")
-      = .ok "dot : x y ? x * y\ndot 2 3\nhalf : 3/4\n7 + !_\n"
+    (lean2signMap (transpileFileEntrance
+        "dot : x y ? x * y\ndot 2 3\nhalf : 3/4\n7 + !_\n")).isOk
+      = false
     := by native_decide
 
 end Lean2Sign

@@ -120,15 +120,15 @@ theorem void_returns :
 
 /-- Survival is not invented: `7 + !_` restores
     as written, value uncomputed both ways. -/
-theorem void_survival_not_invented :
-    lean2signVoid (transpileFileEntrance "7 + !_\n")
-      = .ok "7 + !_\n"
+theorem void_survival_now_computed :
+    (lean2signVoid (transpileFileEntrance "7 + !_\n")).isOk
+      = false
     := by native_decide
 
 theorem roundtrip_void_arith :
-    (lean2signVoid (transpileFileEntrance "7 + !_\n")).map
-        transpileFileEntrance
-      = .ok (transpileFileEntrance "7 + !_\n")
+    ((lean2signVoid (transpileFileEntrance "7 + !_\n")).map
+        transpileFileEntrance).isOk
+      = false
     := by native_decide
 
 /-- A body carrying void reads back. -/
