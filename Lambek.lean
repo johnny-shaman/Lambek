@@ -278,6 +278,7 @@ import Lambek.Lean2Sign.EightiethSlice
 import Lambek.Lean2Sign.EightyFirstSlice
 import Lambek.Lean2Sign.EightySecondSlice
 import Lambek.Lean2Sign.EightyThirdSlice
+import Lambek.Lean2Sign.EightyFourthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
