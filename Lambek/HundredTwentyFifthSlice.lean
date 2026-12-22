@@ -1087,6 +1087,24 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name cell, Tok.rbrack, Tok.name idx, Tok.lbrack,
+          Tok.tilde, Tok.name bk, Tok.rbrack, Tok.question],
+        [guard, fallback] =>
+        match tokenize 1000 (trimLine guard).toList,
+            tokenize 1000 (trimLine fallback).toList with
+        | Tok.lparen :: Tok.name lenName :: Tok.name cell₂ ::
+            Tok.rparen :: Tok.eq :: Tok.num k :: Tok.colon :: _,
+          [Tok.name bk₂] =>
+          if cell = cell₂ ∧ bk = bk₂ then
+            s!"axiom {name}_branch_open : List Int → Int → List Int → List Int\ndef {name} : List Int → Int → List Int → List Int := fun {cell} {idx} {bk} => if {cell}.length = {k} then {name}_branch_open {cell} {idx} {bk} else {bk}"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+        | _, _ =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
