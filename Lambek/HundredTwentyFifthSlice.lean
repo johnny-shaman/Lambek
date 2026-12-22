@@ -258,6 +258,16 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.name name, Tok.colon, Tok.name seat, Tok.question,
+          Tok.lparen, Tok.name a, Tok.gt, Tok.eq, Tok.num lo,
+          Tok.rparen, Tok.amp, Tok.lparen, Tok.name b, Tok.lt,
+          Tok.eq, Tok.num hi, Tok.rparen, Tok.amp, Tok.name c] =>
+        if seat = a ∧ seat = b ∧ seat = c then
+          s!"def {name} : Int → Value Int := fun {seat} => andSign (andSign (geSign {seat} {lo}) (leSign {seat} {hi})) (Value.val {seat})"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.lbrack, Tok.name name, Tok.comma, Tok.rbrack,
           Tok.num a, Tok.num b] =>
         match named.find? (fun r => r.1 = name) with
