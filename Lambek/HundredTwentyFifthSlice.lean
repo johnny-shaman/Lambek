@@ -246,6 +246,14 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.name name, Tok.colon, Tok.name imported, Tok.at,
+          Tok.name _mod, Tok.at] =>
+        if name = imported then
+          s!"axiom {name}_open : Int → Int\ndef {name} : Int → Int := {name}_open"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lparen, Tok.name seat,
           Tok.colon, Tok.num d, Tok.rparen, Tok.question,
           Tok.name body, Tok.plus, Tok.num k] =>
