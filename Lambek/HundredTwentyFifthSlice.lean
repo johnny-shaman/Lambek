@@ -1158,6 +1158,16 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
             out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+        | [Tok.lparen, Tok.name g, Tok.apos, Tok.num one,
+            Tok.rparen, Tok.apos, Tok.num z, Tok.colon,
+            Tok.name g₂, Tok.apos, Tok.num one₂],
+          [Tok.name nilName] =>
+          if p = g ∧ p = g₂ ∧ one = one₂ then
+            s!"axiom {nilName}_open : List Int\ndef {name} : List Int → List Int := fun {p} => if {one} < {p}.length then {p}.drop {one} else {nilName}_open"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
