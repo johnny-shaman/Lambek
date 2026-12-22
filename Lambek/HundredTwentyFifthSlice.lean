@@ -1172,6 +1172,9 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
             out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+        | Tok.lparen :: _, [Tok.num z] =>
+          s!"axiom {name}_branch_open : List Int → List Int → Int\ndef {name} : List Int → List Int → Int := fun {cell} {acc} => {name}_branch_open {cell} {acc}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
