@@ -734,6 +734,11 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         else
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.lparen, Tok.name f,
+          Tok.lbrack, Tok.num z, Tok.rbrack, Tok.num z₂,
+          Tok.rparen, Tok.apos, Tok.num k, Tok.tilde] =>
+        s!"axiom {f}_open : List Int → Int → List Int\ndef {name} : List Int := ({f}_open [{z}] {z₂}).drop {k}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | [Tok.name name, Tok.minus, Tok.num first] =>
         match eqs.find? (fun r => r.1 = name) with
         | some (_, k, v, w) =>
