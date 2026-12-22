@@ -246,6 +246,12 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.addrLit addr, Tok.hash, Tok.num v] =>
+        s!"axiom write_open : Address → Int → Address\ntheorem sequence{n} : (write_open ⟨{addr}⟩ {v}) = (write_open ⟨{addr}⟩ {v}) := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+      | [Tok.at, Tok.addrLit addr] =>
+        s!"axiom read_open : Address → Int\ntheorem sequence{n} : (read_open ⟨{addr}⟩) = (read_open ⟨{addr}⟩) := rfl"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
       | [Tok.name name, Tok.colon, Tok.name imported, Tok.at,
           Tok.name _mod, Tok.at] =>
         if name = imported then
