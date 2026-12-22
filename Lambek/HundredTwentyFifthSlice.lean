@@ -620,6 +620,17 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         [guard, fallback] =>
         match tokenize 1000 (trimLine guard).toList,
             tokenize 1000 (trimLine fallback).toList with
+        | [Tok.name g, Tok.apos, Tok.num k, Tok.colon,
+            Tok.name f, Tok.name s₂, Tok.num a, Tok.lparen,
+            Tok.name lenName, Tok.name s₃, Tok.rparen],
+          [Tok.name h, Tok.name s₄, Tok.num b] =>
+          if seat = g ∧ seat = s₂ ∧ seat = s₃ ∧ seat = s₄
+              ∧ lenName = "len" then
+            s!"axiom {f}_open : List Int → Int → Int → List Int\naxiom {h}_open : List Int → Int → List Int\ndef {name} : List Int → List Int := fun {seat} => if {k} < {seat}.length then {f}_open {seat} {a} {seat}.length else {h}_open {seat} {b}"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi (n + out.length) rest
         | [Tok.name g, Tok.apos, Tok.num k, Tok.colon, Tok.num v],
           [Tok.num w] =>
           if seat = g then
