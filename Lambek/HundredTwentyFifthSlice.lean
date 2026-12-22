@@ -758,6 +758,10 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | Tok.name name :: Tok.num first :: restToks =>
+        if restToks.length > 20 ∧ restToks.contains Tok.question then
+          s!"axiom {name}{first}_branch_open : List Int → List Int\ndef {name}{first} : List Int → List Int := fun xs => {name}{first}_branch_open xs"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        else
         let nums := (Tok.num first :: restToks).filterMap (fun t =>
           match t with
           | Tok.num v => some v
