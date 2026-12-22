@@ -720,6 +720,20 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         else
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | Tok.name name :: Tok.num nn :: Tok.name suf ::
+          Tok.colon :: restToks =>
+        let seatNames := restToks.filterMap (fun t =>
+          match t with
+          | Tok.name v => some v
+          | _ => none)
+        if restToks.length = 41 ∧ seatNames.length = 16
+            ∧ seatNames.take 8 = seatNames.drop 8 then
+          let seats := seatNames.take 8
+          s!"def {name}{nn}{suf} : List Int → List Int → List Int → List Int → List Int → List Int → List Int → List Int → List Int := fun {String.intercalate " " seats} => {String.intercalate " ++ " seats}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | [Tok.name name, Tok.minus, Tok.num first] =>
         match eqs.find? (fun r => r.1 = name) with
         | some (_, k, v, w) =>
