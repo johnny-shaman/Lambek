@@ -204,6 +204,7 @@ import Lambek.Lean2Sign.FortyFourthSlice
 import Lambek.Lean2Sign.FortyFifthSlice
 import Lambek.Lean2Sign.FortySixthSlice
 import Lambek.Lean2Sign.FortySeventhSlice
+import Lambek.Lean2Sign.FortyEighthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
