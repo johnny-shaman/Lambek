@@ -300,6 +300,7 @@ import Lambek.Lean2Sign.NinetyFirstSlice
 import Lambek.Lean2Sign.NinetySecondSlice
 import Lambek.Lean2Sign.NinetyThirdSlice
 import Lambek.Lean2Sign.NinetyFourthSlice
+import Lambek.Lean2Sign.NinetyFifthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
