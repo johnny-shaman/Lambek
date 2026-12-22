@@ -260,6 +260,7 @@ import Lambek.Lean2Sign.SeventyFirstSlice
 import Lambek.Lean2Sign.SeventySecondSlice
 import Lambek.Lean2Sign.SeventyThirdSlice
 import Lambek.Lean2Sign.SeventyFourthSlice
+import Lambek.Lean2Sign.SeventyFifthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
