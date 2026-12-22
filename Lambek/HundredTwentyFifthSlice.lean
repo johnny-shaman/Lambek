@@ -1052,6 +1052,26 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.name cnt, Tok.lbrack,
+          Tok.tilde, Tok.name acc, Tok.rbrack, Tok.question],
+        [guard, fallback] =>
+        match tokenize 1000 (trimLine guard).toList,
+            tokenize 1000 (trimLine fallback).toList with
+        | [Tok.name g, Tok.gt, Tok.num z, Tok.colon,
+            Tok.name rec, Tok.lparen, Tok.name g₂, Tok.minus,
+            Tok.num one, Tok.rparen, Tok.lbrack, Tok.name nilName,
+            Tok.comma, Tok.name acc₂, Tok.rbrack],
+          [Tok.name acc₃] =>
+          if cnt = g ∧ cnt = g₂ ∧ acc = acc₂ ∧ acc = acc₃
+              ∧ name = rec then
+            s!"axiom {nilName}_open : List Int\ndef {name} : Nat → List Int → List Int | 0, {acc} => {acc} | {cnt} + 1, {acc} => {name} {cnt} ({nilName}_open ++ {acc})"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+        | _, _ =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
