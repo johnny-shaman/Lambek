@@ -179,6 +179,7 @@ import Lambek.HundredFortySeventhSlice
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Lean2Sign.ThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtyFourthSlice
+import Lambek.Lean2Sign.ThirtyFifthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
