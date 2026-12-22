@@ -213,6 +213,17 @@ def defaultReads (rawLines : List String) :
       if seat = body then some (name, d, k) else none
     | _ => none)
 
+/-- Named arrow definitions (slice 154):
+    `double : x ? x * k` for named marks. -/
+def namedReads (rawLines : List String) :
+    List (String × Int) :=
+  rawLines.filterMap (fun raw =>
+    match tokenize 1000 raw.toList with
+    | [Tok.name name, Tok.colon, Tok.name seat, Tok.question,
+        Tok.name body, Tok.star, Tok.num k] =>
+      if seat = body then some (name, k) else none
+    | _ => none)
+
 /-- Emit groups through the unified entrance:
     fractions read, branch thresholds read. -/
 def emitUnifiedGroups (defs : List (String × SExpr))
@@ -225,100 +236,110 @@ def emitUnifiedGroups (defs : List (String × SExpr))
     (delays : List (String × Int))
     (mixed : List String)
     (refs : List (String × Int))
-    (defaults : List (String × Int × Int)) :
+    (defaults : List (String × Int × Int))
+    (named : List (String × Int)) :
     Nat → List (String × List String) → List String
   | _, [] => []
   | n, (head, []) :: rest =>
       match tokenize 1000 head.toList with
       | [Tok.name name, Tok.colon, Tok.addrLit v] =>
         s!"def {name} : Address := ⟨{v}⟩"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
       | [Tok.name name, Tok.colon, Tok.charLit v] =>
         s!"def {name} : Char := Char.ofNat {v}"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
       | [Tok.name name, Tok.colon, Tok.wordLit v] =>
         s!"def {name} : UInt64 := {v}"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
       | _ =>
       match parseFracDef (tokenize 1000 head.toList) with
       | some (name, num, den) =>
         s!"def {name} : Fraction := ⟨{num}, {den}⟩"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
       | none =>
       match tokenize 1000 head.toList with
+      | [Tok.lbrack, Tok.name name, Tok.comma, Tok.rbrack,
+          Tok.num a, Tok.num b] =>
+        match named.find? (fun r => r.1 = name) with
+        | some (_, k) =>
+          s!"theorem sequence{n} : (List.map {name} [{a}, {b}]) = [{a * k}, {b * k}] := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lbrack, Tok.plus,
           Tok.colon, Tok.num tier, Tok.rbrack] =>
         s!"def {name} : Int := {tier}"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
       | [Tok.addrLit addr, Tok.hash, Tok.num v] =>
         s!"axiom write_open : Address → Int → Address\ntheorem sequence{n} : (write_open ⟨{addr}⟩ {v}) = (write_open ⟨{addr}⟩ {v}) := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.at, Tok.addrLit addr] =>
         s!"axiom read_open : Address → Int\ntheorem sequence{n} : (read_open ⟨{addr}⟩) = (read_open ⟨{addr}⟩) := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.name name, Tok.colon, Tok.name imported, Tok.at,
           Tok.name _mod, Tok.at] =>
         if name = imported then
           s!"axiom {name}_open : Int → Int\ndef {name} : Int → Int := {name}_open"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lparen, Tok.name seat,
           Tok.colon, Tok.num d, Tok.rparen, Tok.question,
           Tok.name body, Tok.plus, Tok.num k] =>
         if seat = body then
           s!"def {name} : Option Int → Int := fun o => (o.getD {d}) + {k}"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.void] =>
         match defaults.find? (fun r => r.1 = name) with
         | some (_, d, k) =>
           s!"theorem sequence{n} : ({name} none) = {d + k} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lparen, Tok.name seat,
           Tok.rparen, Tok.question, Tok.name body, Tok.plus,
           Tok.num k] =>
         if seat = body then
           s!"def {name} : Int → Int := fun {seat} => {seat} + {k}"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lbrack, Tok.name seatHead,
           Tok.tilde, Tok.name _seatRest, Tok.rbrack, Tok.question,
           Tok.name body] =>
         if seatHead = body then
           s!"def {name} : List Int → Int := fun s => s.headD 0"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.dollar, Tok.lbrack,
           Tok.plus, Tok.num k, Tok.rbrack] =>
         s!"def {name} : Unit → Int → Int := fun _ x => x + {k}"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
       | [Tok.at, Tok.name name, Tok.num arg] =>
         match delays.find? (fun d => d.1 = name) with
         | some (_, k) =>
           s!"theorem sequence{n} : ({name} () {arg}) = {arg + k} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
           Tok.name seat, Tok.rbrack, Tok.question, Tok.name body] =>
         if seat = body then
           s!"def {name} : List Int → List Int := fun {seat} => {seat}"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | Tok.name name :: Tok.num first :: restToks =>
         let nums := (Tok.num first :: restToks).filterMap (fun t =>
           match t with
@@ -326,78 +347,78 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           | _ => none)
         if mixed.contains name ∧ nums.length = restToks.length + 1 then
           s!"theorem sequence{n} : ({name} {nums}) = {first} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         else if spreads.contains name ∧ nums.length = restToks.length + 1 then
           s!"theorem sequence{n} : ({name} {nums}) = {nums} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         else if restToks.isEmpty then
           match refs.find? (fun r => r.1 = name) with
           | some (_, k) =>
             s!"theorem sequence{n} : ({name} {first}) = {first + k} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
           | none =>
           match reads.find? (fun r => r.1 = name) with
           | some (_, k, base) =>
             s!"theorem sequence{n} : ({name} {first}) = {evalSumRead k base (first.toNat + 1) first.toNat} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
           | none =>
           match pows.find? (fun r => r.1 = name) with
           | some (_, k, base, c) =>
             s!"theorem sequence{n} : ({name} {first}) = {evalPowRead k base c (first.toNat + 1) first.toNat} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
           | none =>
             let out := emitArithGroups defs kinds n [(head, [])]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.plus,
           Tok.lbrack, Tok.num e, Tok.tilde, Tok.plus, Tok.num step,
           Tok.rbrack, Tok.tilde, Tok.num end_, Tok.rbrack] =>
         if step > 0 then
           let vals := stepDescVals a e step end_ 1000
           s!"theorem sequence{n} : (stepDescVals {a} {e} {step} {end_} 1000) = {vals} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret,
           Tok.lbrack, Tok.num e, Tok.tilde, Tok.plus, Tok.num step,
           Tok.rbrack, Tok.tilde, Tok.num end_, Tok.rbrack] =>
         if a > 1 ∧ e ≥ 0 ∧ step > 0 then
           let vals := powerExpVals a e.toNat step.toNat end_ 1000
           s!"theorem sequence{n} : (powerExpVals {a} {e.toNat} {step.toNat} {end_} 1000) = {vals} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.num a, Tok.lt, Tok.num b] =>
         s!"theorem sequence{n} : (ltSign {a} {b}) = {if a < b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.num a, Tok.lt, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (leSign {a} {b}) = {if a <= b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.num a, Tok.gt, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (geSign {a} {b}) = {if a >= b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.num a, Tok.gt, Tok.num b] =>
         s!"theorem sequence{n} : (gtSign {a} {b}) = {if a > b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.num a, Tok.eq, Tok.eq, Tok.num b] =>
         s!"theorem sequence{n} : (eqSign {a} {b}) = {if a = b then s!"Value.val {b}" else "Value.void"} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.num a, Tok.amp, Tok.num b] =>
         s!"theorem sequence{n} : (andSign (Value.val {a}) (Value.val {b})) = Value.val {b} := rfl"
-          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
       | [Tok.lbrack, Tok.num a, Tok.tilde, Tok.caret, Tok.num e,
           Tok.tilde, Tok.num end_, Tok.rbrack] =>
         if a > 1 ∧ e > 1 then
           let vals := powerRangeVals a e.toNat end_ 1000
           s!"theorem sequence{n} : (powerRangeVals {a} {e.toNat} {end_} 1000) = {vals} := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.lbrack, Tok.slash, Tok.name lo, Tok.tilde,
           Tok.slash, Tok.name hi, Tok.rbrack] =>
         match lo.toList, hi.toList with
@@ -407,51 +428,51 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           let vals := (List.range count).map
             (fun i => s!"Char.ofNat {loN + i}")
           s!"theorem sequence{n} : ((List.range' {loN} {count}).map Char.ofNat) = [{String.intercalate ", " vals}] := rfl"
-            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.apos, Tok.lbrack, Tok.num lo,
           Tok.tilde, Tok.num hi, Tok.rbrack] =>
         match vessels.find? (fun v => v.1 = name) with
         | some (_, vals) =>
           if lo ≥ 0 ∧ hi ≥ lo then
             s!"theorem sequence{n} : (({name}.drop {lo.toNat}).take {hi.toNat + 1 - lo.toNat}) = {sliceVals vals lo.toNat hi.toNat} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
           else
             let out := emitArithGroups defs kinds n [(head, [])]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.apos, Tok.num lo, Tok.tilde] =>
         match vessels.find? (fun v => v.1 = name) with
         | some (_, vals) =>
           if lo ≥ 0 then
             s!"theorem sequence{n} : ({name}.drop {lo.toNat}) = {vals.drop lo.toNat} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
           else
             let out := emitArithGroups defs kinds n [(head, [])]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.apos, Tok.name field] =>
         match structs.find? (fun s => s.1 = name) with
         | some (_, fields) =>
           match fields.find? (fun f => f.1 = field) with
           | some (_, value) =>
             s!"theorem sequence{n} : ({name}.{field}) = {value} := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
           | none =>
             s!"-- warning: absent field, absence\ntheorem sequence{n} : (voidSign : Sign Int) = (voidSign : Sign Int) := rfl"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + 1) rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + 1) rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | _ =>
         let out := emitArithGroups defs kinds n [(head, [])]
-        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
   | n, (head, deeper) :: rest =>
       match tokenize 1000 head.toList, deeper with
       | [Tok.name name, Tok.colon], _::_ =>
@@ -461,7 +482,7 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         | some fields =>
           if fields.isEmpty then
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
           else
             let typeName := name ++ "Struct"
             let fieldDecls := String.intercalate "\n  "
@@ -469,10 +490,10 @@ def emitUnifiedGroups (defs : List (String × SExpr))
             let fieldVals := String.intercalate ", "
               (fields.map (fun fv => s!"{fv.1} := {fv.2}"))
             s!"structure {typeName} where\n  {fieldDecls}\ndef {name} : {typeName} := \u007b {fieldVals} \u007d"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.name p, Tok.question],
         [cond, body] =>
         match tokenize 1000 (trimLine cond).toList,
@@ -482,25 +503,25 @@ def emitUnifiedGroups (defs : List (String × SExpr))
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₂ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalSumRead {k} {base} ({p} + 1) {p}"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
         | [Tok.name p₁, Tok.lt, Tok.num k, Tok.question, Tok.num base],
           [Tok.num c, Tok.star, Tok.name rec, Tok.lparen,
            Tok.name p₃, Tok.minus, Tok.num 1, Tok.rparen] =>
           if p = p₁ ∧ p = p₃ ∧ name = rec then
             s!"def {name} : Nat → Nat := fun {p} => evalPowRead {k} {base} {c} ({p} + 1) {p}"
-              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults n rest
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named n rest
           else
             let out := emitArithGroups defs kinds n [(head, deeper)]
-            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
         | _, _ =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
-          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
       | _, _ =>
         let out := emitArithGroups defs kinds n [(head, deeper)]
-        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults (n + out.length) rest
+        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named (n + out.length) rest
 
 /-- The unified entrance. -/
 def transpileFileUnified (text : String) : String :=
@@ -539,7 +560,8 @@ def transpileFileUnified (text : String) : String :=
           (delayReads rawLines)
           (mixedReads rawLines)
           (refReads rawLines)
-          (defaultReads rawLines) 0
+          (defaultReads rawLines)
+          (namedReads rawLines) 0
           (groupIndented rawLines))
     ++ "\nend Signet\n"
 
