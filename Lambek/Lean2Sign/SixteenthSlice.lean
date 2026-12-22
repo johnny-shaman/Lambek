@@ -23,9 +23,9 @@ def lean2signDelay : String → Except String String :=
   lean2signCompose
 
 /-- Standalone delay opens as a ledger axiom. -/
-theorem standalone_delay_unread :
+theorem standalone_delay_now_reads :
     transpileFileEntrance "d : $[+ 1]\n@d 3\n"
-      = "import Lambek\nopen Lambek\nnamespace Signet\naxiom unread0_open : Sign Int\naxiom unread1_open : Sign Int\nend Signet\n"
+      = "import Lambek\nopen Lambek\nnamespace Signet\ndef d : Unit → Int → Int := fun _ x => x + 1\ntheorem sequence0 : (d () 3) = 4 := rfl\nend Signet\n"
     := by native_decide
 
 /-- The reader refuses the axiom lines rather
