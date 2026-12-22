@@ -932,6 +932,22 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         | none =>
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | Tok.name name :: Tok.colon :: Tok.name a :: Tok.name b ::
+          Tok.name c :: Tok.name d :: Tok.question :: body =>
+        if body.contains Tok.percent then
+          s!"axiom {name}_branch_open : Int → Int → Int → Int → Int\ndef {name} : Int → Int → Int → Int → Int := fun {a} {b} {c} {d} => {name}_branch_open {a} {b} {c} {d}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | Tok.name name :: Tok.colon :: Tok.name a :: Tok.name b ::
+          Tok.name c :: Tok.question :: body =>
+        if body.contains Tok.percent then
+          s!"axiom {name}_branch_open : Int → Int → Int → Int\ndef {name} : Int → Int → Int → Int := fun {a} {b} {c} => {name}_branch_open {a} {b} {c}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | _ =>
         let out := emitArithGroups defs kinds n [(head, [])]
         out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
