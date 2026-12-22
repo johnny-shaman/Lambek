@@ -341,6 +341,11 @@ def mixedSeatReads (rawLines : List String) : List String :=
         Tok.tilde, Tok.name acc, Tok.rbrack, Tok.question,
         Tok.name body] =>
       if acc = body then some name else none
+    | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+        Tok.name _cell, Tok.rbrack, Tok.name _i, Tok.lbrack,
+        Tok.tilde, Tok.name bk, Tok.rbrack, Tok.question,
+        Tok.name body] =>
+      if bk = body then some name else none
     | _ => none)
 
 /-- Emit groups through the unified entrance:
@@ -567,6 +572,25 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           Tok.comma, Tok.num c, Tok.rbrack] =>
         if mixedSeats.contains name then
           s!"theorem sequence{n} : ({name} {a} [{b}, {c}]) = [{b}, {c}] := rfl"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats (n + 1) rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name cell, Tok.rbrack, Tok.name idx, Tok.lbrack,
+          Tok.tilde, Tok.name bk, Tok.rbrack, Tok.question,
+          Tok.name body] =>
+        if bk = body then
+          s!"def {name} : List Int → Int → List Int → List Int := fun {cell} {idx} {bk} => {bk}"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats n rest
+        else
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats (n + out.length) rest
+      | [Tok.name name, Tok.lbrack, Tok.num a, Tok.rbrack,
+          Tok.num b, Tok.lbrack, Tok.num c, Tok.comma,
+          Tok.num d, Tok.rbrack] =>
+        if mixedSeats.contains name then
+          s!"theorem sequence{n} : ({name} [{a}] {b} [{c}, {d}]) = [{c}, {d}] := rfl"
             :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats (n + 1) rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
