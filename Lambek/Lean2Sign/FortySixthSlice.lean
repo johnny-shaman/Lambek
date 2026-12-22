@@ -29,9 +29,15 @@ def lean2signModuleFull (text : String) :
     Except String String :=
   let lines := text.splitOn "\n"
   -- A selective import also opens a `_open`
-  -- axiom, but it carries a def beside it;
+  -- axiom, but its def carries the same name;
   -- that shape belongs to the earlier reader.
-  if lines.any (fun l => l.startsWith "def ") ||
+  if lines.any (fun l =>
+        match readModuleLine l with
+        | .ok (some m) =>
+            lines.any (fun d =>
+              d.startsWith ("def " ++
+                (m.take (m.length - 2)).toString ++ " "))
+        | _ => false) ||
       lines.all (fun l =>
         (readModuleLine l).toOption.join.isNone) then
     lean2signSurvivalFull text
