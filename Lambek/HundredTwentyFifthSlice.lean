@@ -372,6 +372,21 @@ def consHeadReads (rawLines : List String) : List String :=
       if a = x ∧ b = y then some name else none
     | _ => none)
 
+/-- Guard thresholds of a branch chain (slice 183). -/
+def guardKs (seat : String) : List String → Option (List Int)
+  | [] => some []
+  | [line] =>
+    match tokenize 1000 (trimLine line).toList with
+    | Tok.name g :: Tok.apos :: Tok.num k :: Tok.colon :: _ =>
+      if seat = g then some [k] else none
+    | _ => none
+  | line :: rest =>
+    match tokenize 1000 (trimLine line).toList, guardKs seat rest with
+    | Tok.name g :: Tok.apos :: Tok.num k :: Tok.colon :: _,
+      some ks =>
+      if seat = g then some (k :: ks) else none
+    | _, _ => none
+
 /-- Emit groups through the unified entrance:
     fractions read, branch thresholds read. -/
 def emitUnifiedGroups (defs : List (String × SExpr))
@@ -896,6 +911,24 @@ def emitUnifiedGroups (defs : List (String × SExpr))
               (fields.map (fun fv => s!"{fv.1} := {fv.2}"))
             s!"structure {typeName} where\n  {fieldDecls}\ndef {name} : {typeName} := \u007b {fieldVals} \u007d"
               :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name b, Tok.rbrack, Tok.lbrack, Tok.tilde,
+          Tok.name tl, Tok.rbrack, Tok.question],
+        deeper@(_ :: _ :: _ :: _) =>
+        match guardKs b deeper.dropLast with
+        | some ks =>
+          let axioms := ks.map (fun k =>
+            s!"axiom {name}_branch{k}_open : List Int → List Int → List Int")
+          let chain := ks.foldr (fun k acc =>
+            s!"if {k} < {b}.length then {name}_branch{k}_open {b} {tl} else {acc}")
+            s!"{name}_fallback_open {b} {tl}"
+          (String.intercalate "\n" (axioms ++
+            [s!"axiom {name}_fallback_open : List Int → List Int → List Int",
+             s!"def {name} : List Int → List Int → List Int := fun {b} {tl} => {chain}"]))
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
