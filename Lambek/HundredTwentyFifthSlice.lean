@@ -627,6 +627,25 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi (n + out.length) rest
       | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name b, Tok.rbrack, Tok.lbrack, Tok.tilde,
+          Tok.name tl, Tok.rbrack, Tok.question],
+        [guard, fallback] =>
+        match tokenize 1000 (trimLine guard).toList,
+            tokenize 1000 (trimLine fallback).toList with
+        | [Tok.name g, Tok.apos, Tok.num k, Tok.colon,
+            Tok.name f, Tok.name b₂, Tok.apos, Tok.num k₂,
+            Tok.tilde, Tok.name tl₂],
+          [Tok.name tl₃] =>
+          if b = g ∧ b = b₂ ∧ k = k₂ ∧ tl = tl₂ ∧ tl = tl₃ then
+            s!"axiom {f}_open : List Int → List Int → List Int\ndef {name} : List Int → List Int → List Int := fun {b} {tl} => if {k} < {b}.length then {f}_open ({b}.drop {k}) {tl} else {tl}"
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi n rest
+          else
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi (n + out.length) rest
+        | _, _ =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi (n + out.length) rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
           Tok.name seat, Tok.rbrack, Tok.question],
         [guard, fallback] =>
         match tokenize 1000 (trimLine guard).toList,
