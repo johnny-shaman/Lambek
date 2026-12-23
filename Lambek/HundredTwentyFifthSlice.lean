@@ -426,6 +426,76 @@ def emitDefSkeleton (name : String)
   let ty := String.intercalate " → " (seats ++ ["List Int"])
   s!"axiom {name}_branch_open : {ty}\ndef {name} : {ty} := fun {String.intercalate " " args} => {name}_branch_open {String.intercalate " " args}"
 
+
+/-- Seat names of a definition head, in order. -/
+def seatNamesOf : List Tok → List String
+  | [] => []
+  | Tok.name nm :: rest => nm :: seatNamesOf rest
+  | _ :: rest => seatNamesOf rest
+
+/-- One token as Lean text, generally. -/
+def tokLean : Tok → String
+  | Tok.num v => if v < 0 then s!"({v})" else s!"{v}"
+  | Tok.name nm => nm
+  | Tok.void => "[]"
+  | Tok.plus => "+"
+  | Tok.minus => "-"
+  | Tok.star => "*"
+  | Tok.slash => "/"
+  | Tok.percent => "%"
+  | Tok.lt => "<"
+  | Tok.gt => ">"
+  | Tok.eq => "="
+  | Tok.amp => "&&"
+  | Tok.bar => "||"
+  | Tok.lbrack => "["
+  | Tok.rbrack => "]"
+  | Tok.comma => ","
+  | Tok.lparen => "("
+  | Tok.rparen => ")"
+  | Tok.apos => "'"
+  | Tok.tilde => "~"
+  | Tok.hash => ""
+  | Tok.at => ""
+  | Tok.dollar => ""
+  | Tok.colon => ":"
+  | Tok.question => "?"
+  | Tok.caret => "^"
+  | Tok.charLit v => s!"{v}"
+  | Tok.addrLit v => s!"{v}"
+  | Tok.wordLit v => s!"{v}"
+  | Tok.stringLit v => v
+  | Tok.fracLit a b => s!"({a} / {b})"
+
+/-- An expression token list as Lean text. -/
+def exprLean (toks : List Tok) : String :=
+  String.intercalate " " (toks.map tokLean)
+
+/-- Split a guard line at its top-level colon. -/
+def splitGuard : List Tok → Nat → List Tok → Option (List Tok × List Tok)
+  | [], _, _ => none
+  | Tok.colon :: rest, 0, acc => some (acc.reverse, rest)
+  | Tok.lbrack :: rest, d, acc => splitGuard rest (d + 1) (Tok.lbrack :: acc)
+  | Tok.rbrack :: rest, d + 1, acc => splitGuard rest d (Tok.rbrack :: acc)
+  | Tok.lparen :: rest, d, acc => splitGuard rest (d + 1) (Tok.lparen :: acc)
+  | Tok.rparen :: rest, d + 1, acc => splitGuard rest d (Tok.rparen :: acc)
+  | t :: rest, d, acc => splitGuard rest d (t :: acc)
+
+/-- General body: guard lines become an if-chain,
+    the last bare line is the fallback. -/
+def bodyLean : List (List Tok) → String
+  | [] => "[]"
+  | [line] =>
+      match splitGuard line 0 [] with
+      | some (cond, body) =>
+          s!"if {exprLean cond} then {exprLean body} else []"
+      | none => exprLean line
+  | line :: rest =>
+      match splitGuard line 0 [] with
+      | some (cond, body) =>
+          s!"if {exprLean cond} then {exprLean body} else {bodyLean rest}"
+      | none => exprLean line
+
 def emitUnifiedGroups (defs : List (String × SExpr))
     (kinds : List (String × String))
     (reads : List (String × Nat × Nat))
@@ -1563,7 +1633,15 @@ def emitUnifiedGroups (defs : List (String × SExpr))
             let out := emitArithGroups defs kinds n [(head, deeper)]
             out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
           else
-            emitDefSkeleton name seats
+            let headToks := tokenize 1000 head.toList
+            let seatToks := match headToks.splitOn Tok.colon with
+              | _ :: rest => (rest.headD []).splitOn Tok.question |>.headD []
+              | [] => []
+            let names := seatNamesOf seatToks
+            let ty := String.intercalate " → " (seats ++ ["List Int"])
+            let bodyToks := deeper.map
+              (fun line => tokenize 1000 (trimLine line).toList)
+            s!"def {name} : {ty} := fun {String.intercalate " " names} => {bodyLean bodyToks}"
               :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
         | none =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
