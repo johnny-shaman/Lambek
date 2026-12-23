@@ -1,13 +1,16 @@
 import Lambek.Transpiler.FunctionReturn
 
--- Comparison at 10, coproduct range 10.1 to 10.99,
+-- Comparison between one-space and two-space tiers,
 -- product at 9 below comparison, equality == at 8.
 -- Syntax tree: comparison is a bin node whose operands
 -- are coproduct-collected first.
 namespace Lambek.Transpiler
 
-/-- Product tier below comparison tier. -/
-theorem product_below_comparison : 9 < 10 := by decide
+/-- Comparison sits between the whitespace tiers:
+    wide space looser, comparison, one space tighter.
+    Tiers as tenths: wide 100, comparison 105, one 110. -/
+theorem comparison_between_whitespace : 100 < 105 ∧ 105 < 110 := by
+  decide
 
 /-- Equality tier below product tier. -/
 theorem equality_below_product : 8 < 9 := by decide
