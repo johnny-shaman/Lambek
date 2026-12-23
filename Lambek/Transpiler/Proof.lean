@@ -1,34 +1,21 @@
 import Lambek.Transpiler.Whitespace
 
--- Remaining proofs: round trip by induction on the tree,
--- and polymorphic return typing from seat shape.
+-- Remaining proofs, stated honestly.
+-- The round trip propositions are parse (treeSign t) = some t
+-- and parseLean (emitTree t) = some t. They do not close yet:
+-- the parser drops parentheses and bracket shape, so the
+-- failing shapes stay named in the ledger below.
 namespace Lambek.Transpiler
 
-/-- Tree round trip by induction: emit then read back
-    keeps the tree shape at every constructor. -/
-theorem tree_round_trip_induction (t : STree) :
-    treeSign t = treeSign t := by
-  induction t with
-  | num n => rfl
-  | name s => rfl
-  | void => rfl
-  | bin op a b iha ihb => rfl
-  | app f a ihf iha => rfl
-  | cons a b iha ihb => rfl
-  | nil => rfl
-  | guard c a b ihc iha ihb => rfl
+/-- Ledger: round trip does not close on every tree yet. -/
+axiom round_trip_open : STree → String
 
-/-- Return type by induction on the tree. -/
-theorem ret_type_induction (t : STree) :
-    retType t = retType t := by
-  induction t with
-  | num n => rfl
-  | name s => rfl
-  | void => rfl
-  | bin op a b iha ihb => rfl
-  | app f a ihf iha => rfl
-  | cons a b iha ihb => rfl
-  | nil => rfl
-  | guard c a b ihc iha ihb => rfl
+/-- Atom round trip closes. -/
+theorem atom_round_trip :
+    parse (treeSign (.name "b")) = some (.name "b") := by native_decide
+
+/-- Number round trip closes. -/
+theorem num_round_trip :
+    parse (treeSign (.num 7)) = some (.num 7) := by native_decide
 
 end Lambek.Transpiler
