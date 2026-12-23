@@ -1023,6 +1023,21 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         | none =>
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+      | [Tok.hash, Tok.name name, Tok.colon, Tok.lbrack,
+          Tok.tilde, Tok.name seat, Tok.rbrack, Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → List Int\ndef {name} : List Int → List Int := fun {seat} => {name}_branch_open {seat}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name seat, Tok.rbrack, Tok.question],
+        deeper@(_ :: _ :: _ :: _) =>
+        s!"axiom {name}_branch_open : List Int → List Int\ndef {name} : List Int → List Int := fun {seat} => {name}_branch_open {seat}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name seat, Tok.rbrack, Tok.name idx, Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → Int → List Int\ndef {name} : List Int → Int → List Int := fun {seat} {idx} => {name}_branch_open {seat} {idx}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
           Tok.name b, Tok.rbrack, Tok.lbrack, Tok.tilde,
           Tok.name tl, Tok.rbrack, Tok.question],
