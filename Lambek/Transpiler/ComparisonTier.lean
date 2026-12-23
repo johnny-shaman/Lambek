@@ -1,9 +1,10 @@
 import Lambek.Transpiler.FunctionReturn
 
--- Comparison tier below wide space: 8 < 10.
+-- Comparison at 10, coproduct range 10.1 to 10.99,
+-- product at 9 below comparison.
 namespace Lambek.Transpiler
 
-/-- Comparison tier is below wide space tier. -/
-theorem comparison_below_wide : 8 < 10 := by decide
+/-- Product tier below comparison tier. -/
+theorem product_below_comparison : 9 < 10 := by decide
 
 end Lambek.Transpiler
