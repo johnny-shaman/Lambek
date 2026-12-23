@@ -999,6 +999,18 @@ def emitUnifiedGroups (defs : List (String × SExpr))
       | Tok.hash :: Tok.name name :: Tok.colon :: Tok.name a :: Tok.name b :: Tok.question :: _body =>
         s!"axiom {name}_branch_open : List Int → Int → List Int\ndef {name} : List Int → Int → List Int := fun {a} {b} => {name}_branch_open {a} {b}"
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | Tok.hash :: Tok.name name :: Tok.colon :: Tok.lbrack :: Tok.tilde :: Tok.name a :: Tok.rbrack :: Tok.name x :: Tok.question :: _body =>
+        s!"axiom {name}_branch_open : List Int → Int → List Int\ndef {name} : List Int → Int → List Int := fun {a} {x} => {name}_branch_open {a} {x}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | Tok.hash :: Tok.name name :: Tok.colon :: Tok.lbrack :: Tok.lbrack :: Tok.tilde :: Tok.name a :: Tok.rbrack :: Tok.lbrack :: Tok.tilde :: Tok.name b :: Tok.rbrack :: Tok.tilde :: Tok.name tl :: Tok.rbrack :: Tok.question :: _body =>
+        s!"axiom {name}_branch_open : List Int → List Int → List Int → List Int\ndef {name} : List Int → List Int → List Int → List Int := fun {a} {b} {tl} => {name}_branch_open {a} {b} {tl}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | Tok.hash :: Tok.name name :: Tok.colon :: Tok.lbrack :: Tok.name a :: Tok.lbrack :: Tok.tilde :: Tok.name b :: Tok.rbrack :: Tok.tilde :: Tok.name tl :: Tok.rbrack :: Tok.question :: _body =>
+        s!"axiom {name}_branch_open : Int → List Int → List Int → List Int\ndef {name} : Int → List Int → List Int → List Int := fun {a} {b} {tl} => {name}_branch_open {a} {b} {tl}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | Tok.name name :: Tok.colon :: Tok.lbrack :: Tok.name a :: Tok.tilde :: Tok.name tl :: Tok.rbrack :: Tok.question :: _body =>
+        s!"axiom {name}_branch_open : Int → List Int → Int\ndef {name} : Int → List Int → Int := fun {a} {tl} => {name}_branch_open {a} {tl}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | _ =>
         let out := emitArithGroups defs kinds n [(head, [])]
         out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
