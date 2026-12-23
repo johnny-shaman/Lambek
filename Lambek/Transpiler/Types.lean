@@ -35,4 +35,10 @@ def typeOf : STree → SType
 theorem bin_type_second (op : String) (a : STree) (n : Int) :
     typeOf (.bin op a (.num n)) = .scalar := rfl
 
+/-- No IO union type: IO is address of scalar,
+    struct fields are ranges, never IO pointers. -/
+theorem no_io_union :
+    ioType = .address .scalar ∧
+    rangeType = .range (.address .scalar) := ⟨rfl, rfl⟩
+
 end Lambek.Transpiler
