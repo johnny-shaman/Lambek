@@ -987,6 +987,9 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           Tok.tilde :: Tok.name b :: Tok.rbrack :: Tok.question :: _body =>
         s!"axiom {name}_branch_open : List Int → List Int → List Int\ndef {name} : List Int → List Int → List Int := fun {a} {b} => {name}_branch_open {a} {b}"
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | Tok.hash :: Tok.name name :: Tok.colon :: Tok.name f :: Tok.num a :: Tok.num b :: _body =>
+        s!"axiom {name}_branch_open : List Int\ndef {name} : List Int := {name}_branch_open"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | _ =>
         let out := emitArithGroups defs kinds n [(head, [])]
         out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
@@ -1371,6 +1374,12 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           Tok.tilde, Tok.name tl, Tok.rbrack, Tok.question],
         deeper@(_ :: _) =>
         s!"axiom {name}_branch_open : List Int → List Int → List Int → Int → List Int → List Int\ndef {name} : List Int → List Int → List Int → Int → List Int → List Int := fun {rt} {tab} {bk} {ntab} {tl} => {name}_branch_open {rt} {tab} {bk} {ntab} {tl}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
+          Tok.name codes, Tok.rbrack, Tok.lbrack, Tok.tilde,
+          Tok.name tab, Tok.rbrack, Tok.name ntab, Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → List Int → Int → List Int\ndef {name} : List Int → List Int → Int → List Int := fun {codes} {tab} {ntab} => {name}_branch_open {codes} {tab} {ntab}"
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | [Tok.name name, Tok.colon, Tok.name cell, Tok.name c,
           Tok.name i, Tok.name entry, Tok.question],
