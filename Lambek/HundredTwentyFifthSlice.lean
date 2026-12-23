@@ -1050,6 +1050,14 @@ def emitUnifiedGroups (defs : List (String × SExpr))
         deeper@(_ :: _) =>
         s!"axiom {name}_branch_open : List Int → Int → List Int\ndef {name} : List Int → Int → List Int := fun {seat} {idx} => {name}_branch_open {seat} {idx}"
           :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.hash, Tok.name name, Tok.colon, Tok.name a, Tok.name b, Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → List Int → List Int\ndef {name} : List Int → List Int → List Int := fun {a} {b} => {name}_branch_open {a} {b}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+      | [Tok.hash, Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde, Tok.name cell, Tok.rbrack, Tok.name idx, Tok.question],
+        deeper@(_ :: _) =>
+        s!"axiom {name}_branch_open : List Int → Int → List Int\ndef {name} : List Int → Int → List Int := fun {cell} {idx} => {name}_branch_open {cell} {idx}"
+          :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
       | [Tok.name name, Tok.colon, Tok.lbrack, Tok.tilde,
           Tok.name b, Tok.rbrack, Tok.lbrack, Tok.tilde,
           Tok.name tl, Tok.rbrack, Tok.question],
