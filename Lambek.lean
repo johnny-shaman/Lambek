@@ -322,6 +322,7 @@ import Lambek.Lean2Sign.HundredSecondSlice
 import Lambek.Lean2Sign.HundredThirdSlice
 import Lambek.Lean2Sign.HundredFourthSlice
 import Lambek.Lean2Sign.HundredFifthSlice
+import Lambek.Lean2Sign.HundredSixthSlice
 import Lambek.Library.LinearAlgebra
 import Lambek.Library.Complex
 import Lambek.Library.Graph
