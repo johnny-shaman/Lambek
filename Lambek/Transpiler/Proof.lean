@@ -18,4 +18,17 @@ theorem atom_round_trip :
 theorem num_round_trip :
     parse (treeSign (.num 7)) = some (.num 7) := by native_decide
 
+/-- Void round trip closes. -/
+theorem void_round_trip :
+    parse (treeSign .void) = some .void := by native_decide
+
+/-- Nil round trip closes. -/
+theorem nil_round_trip :
+    parse (treeSign .nil) = some .nil := by native_decide
+
+/-- Binary round trip closes on numbers. -/
+theorem bin_round_trip :
+    parse (treeSign (.bin "+" (.num 1) (.num 2)))
+      = some (.bin "+" (.num 1) (.num 2)) := by native_decide
+
 end Lambek.Transpiler
