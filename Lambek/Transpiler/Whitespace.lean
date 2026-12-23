@@ -17,4 +17,10 @@ theorem wide_split_shape :
     splitWide "+ 2  * 4  5".toList []
       = some ("+ 2", "* 4  5") := by native_decide
 
+
+/-- Wide tier round trip shape. -/
+theorem wide_round_trip :
+    splitWide "+ 2  * 4  5".toList [] = some ("+ 2", "* 4  5") := by
+  native_decide
+
 end Lambek.Transpiler
