@@ -731,6 +731,9 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           let seats := seatNames.take 8
           s!"def {name}{nn}{suf} : List Int → List Int → List Int → List Int → List Int → List Int → List Int → List Int → List Int := fun {String.intercalate " " seats} => {String.intercalate " ++ " seats}"
             :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        else if restToks.length > 20 ∧ restToks.contains Tok.question then
+          s!"axiom {name}{nn}{suf}_branch_open : List Int → List Int\ndef {name}{nn}{suf} : List Int → List Int := fun xs => {name}{nn}{suf}_branch_open xs"
+            :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
         else
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
