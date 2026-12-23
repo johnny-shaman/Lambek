@@ -281,6 +281,7 @@ import Lambek.Transpiler.Proof
 import Lambek.Transpiler.Types
 import Lambek.Transpiler.Product
 import Lambek.Transpiler.FunctionReturn
+import Lambek.Transpiler.ComparisonTier
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Lean2Sign.ThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtyFourthSlice
