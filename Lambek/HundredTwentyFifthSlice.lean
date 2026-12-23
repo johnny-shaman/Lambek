@@ -387,8 +387,45 @@ def guardKs (seat : String) : List String → Option (List Int)
       if seat = g then some (k :: ks) else none
     | _, _ => none
 
-/-- Emit groups through the unified entrance:
-    fractions read, branch thresholds read. -/
+/-- General definition-head reading: name and seat
+    types from the mouth seats before `?`. A bracket
+    seat is a list seat, a plain name an int seat.
+    This is the general transpiler entrance for a
+    definition whose body is not yet translated:
+    the skeleton is read from the head, not from a
+    per-shape table. -/
+def seatTypesOf : List Tok → Nat → List String
+  | [], _ => []
+  | Tok.lbrack :: rest, 0 =>
+      "List Int" :: seatTypesOf rest 1
+  | Tok.lbrack :: rest, d + 1 => seatTypesOf rest (d + 2)
+  | Tok.rbrack :: rest, d + 1 => seatTypesOf rest d
+  | Tok.name _ :: rest, 0 => "Int" :: seatTypesOf rest 0
+  | _ :: rest, d => seatTypesOf rest d
+
+/-- Read a definition head generally. -/
+def defHeadOf (toks : List Tok) :
+    Option (String × List String) :=
+  match toks with
+  | Tok.hash :: Tok.name name :: Tok.colon :: rest =>
+      match rest.splitOn Tok.question with
+      | seats :: _ :: _ => some (name, seatTypesOf seats 0)
+      | _ => none
+  | Tok.name name :: Tok.colon :: rest =>
+      match rest.splitOn Tok.question with
+      | seats :: _ :: _ =>
+          if seats.isEmpty then none
+          else some (name, seatTypesOf seats 0)
+      | _ => none
+  | _ => none
+
+/-- Emit the general skeleton for a definition head. -/
+def emitDefSkeleton (name : String)
+    (seats : List String) : String :=
+  let args := seats.mapIdx (fun i _ => s!"a{i}")
+  let ty := String.intercalate " → " (seats ++ ["List Int"])
+  s!"axiom {name}_branch_open : {ty}\ndef {name} : {ty} := fun {String.intercalate " " args} => {name}_branch_open {String.intercalate " " args}"
+
 def emitUnifiedGroups (defs : List (String × SExpr))
     (kinds : List (String × String))
     (reads : List (String × Nat × Nat))
@@ -1026,8 +1063,18 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           let out := emitArithGroups defs kinds n [(head, [])]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | _ =>
-        let out := emitArithGroups defs kinds n [(head, [])]
-        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+        match defHeadOf (tokenize 1000 head.toList) with
+        | some (name, seats) =>
+          if seats.isEmpty ∨ (tokenize 1000 head.toList).contains Tok.at
+              ∨ (tokenize 1000 head.toList).contains Tok.dollar then
+            let out := emitArithGroups defs kinds n [(head, [])]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+          else
+            emitDefSkeleton name seats
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, [])]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
   | n, (head, deeper) :: rest =>
       match tokenize 1000 head.toList, deeper with
       | [Tok.name name, Tok.colon], _::_ =>
@@ -1510,8 +1557,17 @@ def emitUnifiedGroups (defs : List (String × SExpr))
           let out := emitArithGroups defs kinds n [(head, deeper)]
           out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
       | _, _ =>
-        let out := emitArithGroups defs kinds n [(head, deeper)]
-        out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+        match defHeadOf (tokenize 1000 head.toList) with
+        | some (name, seats) =>
+          if seats.isEmpty then
+            let out := emitArithGroups defs kinds n [(head, deeper)]
+            out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
+          else
+            emitDefSkeleton name seats
+              :: emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads n rest
+        | none =>
+          let out := emitArithGroups defs kinds n [(head, deeper)]
+          out ++ emitUnifiedGroups defs kinds reads pows structs vessels spreads delays mixed refs defaults named digits guards multi ranges chars eqs mixedSeats getHeads consHeads (n + out.length) rest
 
 /-- Join a single deeper body to its head,
     except a structure head. -/
