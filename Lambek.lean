@@ -277,6 +277,7 @@ import Lambek.TwoHundredFortyFifthSlice
 import Lambek.Transpiler.Emit
 import Lambek.Transpiler.RoundTrip
 import Lambek.Transpiler.Whitespace
+import Lambek.Transpiler.Proof
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Lean2Sign.ThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtyFourthSlice
