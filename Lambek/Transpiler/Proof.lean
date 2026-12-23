@@ -31,4 +31,10 @@ theorem bin_round_trip :
     parse (treeSign (.bin "+" (.num 1) (.num 2)))
       = some (.bin "+" (.num 1) (.num 2)) := by native_decide
 
+/-- Comparison round trip: application inside. -/
+theorem cmp_round_trip :
+    parse (treeSign (.bin "<" (.app (.name "f") (.name "x")) (.num 5)))
+      = some (.bin "<" (.app (.name "f") (.name "x")) (.num 5)) := by
+  native_decide
+
 end Lambek.Transpiler
