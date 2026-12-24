@@ -283,6 +283,7 @@ import Lambek.Transpiler.Product
 import Lambek.Transpiler.FunctionReturn
 import Lambek.Transpiler.ComparisonTier
 import Lambek.Transpiler.ResultAgreement
+import Lambek.Transpiler.Ledger
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Lean2Sign.ThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtyFourthSlice
