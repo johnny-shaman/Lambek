@@ -28,6 +28,44 @@ theorem vesselConcat_len (xs ys : STree) :
       omega
   | _ => simp [vesselConcat, vesselLen, Nat.add_comm]
 
+/-- The empty vessel is the left identity of adjacency.
+    It is present with length zero, unlike `!_`, whose
+    boundary descriptor is absent. -/
+theorem vesselConcat_nil_left (ys : STree) :
+    vesselConcat .nil ys = ys :=
+  rfl
+
+/-- A vessel-shaped tree: nil, or cons onto a vessel-shaped
+    tail. A scalar tree is not vessel-shaped; adjacency puts
+    it in a singleton vessel instead of returning it bare. -/
+def isVessel : STree → Prop
+  | .nil => True
+  | .cons _ xs => isVessel xs
+  | _ => False
+
+/-- The empty vessel is the right identity of adjacency for
+    vessel-shaped fragments, so a rewrite may drop an empty
+    fragment on the right. For a scalar fragment the result
+    is instead the singleton vessel, by vessel retention. -/
+theorem vesselConcat_nil_right (xs : STree) (h : isVessel xs) :
+    vesselConcat xs .nil = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs _ ih => simp [vesselConcat, ih h]
+  | _ => simp [isVessel] at h
+
+/-- Adjacency is associative. A chain of fragment joins may
+    therefore be rewritten as one flow without changing the
+    vessel, which is the proposition behind replacing nested
+    concatenation calls by adjacent fragments. -/
+theorem vesselConcat_assoc (xs ys zs : STree) :
+    vesselConcat (vesselConcat xs ys) zs
+      = vesselConcat xs (vesselConcat ys zs) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs _ ih => simp [vesselConcat, ih]
+  | _ => rfl
+
 /-- `[1 2] [3 4]` is the flat vessel `1 2 3 4`, not a nest. -/
 theorem adjacent_vessels_flatten :
     vesselConcat
