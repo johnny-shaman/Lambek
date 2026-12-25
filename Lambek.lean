@@ -289,6 +289,7 @@ import Lambek.Transpiler.InputDomain
 import Lambek.Transpiler.HeapType
 import Lambek.Transpiler.SayType
 import Lambek.Transpiler.Certified
+import Lambek.Transpiler.Adjacency
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Lean2Sign.ThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtyFourthSlice

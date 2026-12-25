@@ -1,0 +1,85 @@
+import Lambek.Transpiler.Certified
+
+-- Adjacent vessels in one coproduct flow concatenate.
+-- A comma instead cuts product factors, and a vessel standing
+-- as a factor keeps its vessel seat. Strings are character
+-- vessels, so string concatenation is the same adjacency.
+namespace Lambek.Transpiler
+
+/-- Length of a vessel tree. -/
+def vesselLen : STree → Nat
+  | .nil => 0
+  | .cons _ xs => vesselLen xs + 1
+  | _ => 1
+
+/-- Adjacency of vessels: elements flow into one vessel. -/
+def vesselConcat : STree → STree → STree
+  | .nil, ys => ys
+  | .cons x xs, ys => .cons x (vesselConcat xs ys)
+  | t, ys => .cons t ys
+
+/-- Adjacent vessel lengths add. -/
+theorem vesselConcat_len (xs ys : STree) :
+    vesselLen (vesselConcat xs ys) = vesselLen xs + vesselLen ys := by
+  induction xs with
+  | nil => simp [vesselConcat, vesselLen]
+  | cons x xs _ ih =>
+      simp only [vesselConcat, vesselLen]
+      omega
+  | _ => simp [vesselConcat, vesselLen, Nat.add_comm]
+
+/-- `[1 2] [3 4]` is the flat vessel `1 2 3 4`, not a nest. -/
+theorem adjacent_vessels_flatten :
+    vesselConcat
+        (.cons (.num 1) (.cons (.num 2) .nil))
+        (.cons (.num 3) (.cons (.num 4) .nil))
+      = .cons (.num 1)
+          (.cons (.num 2) (.cons (.num 3) (.cons (.num 4) .nil))) :=
+  rfl
+
+/-- The flattened adjacent vessel has length four. -/
+theorem adjacent_vessels_len :
+    vesselLen
+        (vesselConcat
+          (.cons (.num 1) (.cons (.num 2) .nil))
+          (.cons (.num 3) (.cons (.num 4) .nil))) = 4 :=
+  rfl
+
+/-- Cons is adjacency of a singleton vessel: no separate
+    cons primitive is needed at the seat reading. -/
+theorem cons_is_adjacent_singleton (x ys : STree) :
+    vesselConcat (.cons x .nil) ys = .cons x ys :=
+  rfl
+
+/-- A comma cuts product factors. Two factors stay two,
+    even when each factor is itself a vessel. -/
+theorem comma_two_factors :
+    ([.cons (.num 1) (.cons (.num 2) .nil),
+      .cons (.num 3) (.cons (.num 4) .nil)] : List STree).length = 2 :=
+  rfl
+
+/-- Factor seat type is a range: the vessel stands as a factor,
+    unlike adjacency where elements flow flat. -/
+theorem factor_seat_is_range (t : STree) :
+    seatType .factor t = .range (.address .scalar) :=
+  rfl
+
+/-- String concatenation is character-vessel adjacency.
+    Character codes stand for the characters here. -/
+theorem string_adjacency_len (xs ys : STree) :
+    vesselLen (vesselConcat xs ys) = vesselLen xs + vesselLen ys :=
+  vesselConcat_len xs ys
+
+/-- The flattened vessel, certified in the same term. -/
+def certifiedAdjacent : Certified where
+  implementation :=
+    .cons (.num 1)
+      (.cons (.num 2) (.cons (.num 3) (.cons (.num 4) .nil)))
+  context := .whole
+  sign_round_trip := by native_decide
+  lean_round_trip := by native_decide
+  return_type := .range (.address .scalar)
+  return_type_eq := rfl
+  seat_type_eq := rfl
+
+end Lambek.Transpiler
