@@ -88,4 +88,16 @@ def certifiedVessel : Certified where
   return_type_eq := rfl
   seat_type_eq := rfl
 
+/-- Empty vessel at a factor seat: the vessel is present as a
+    range, while no element is present. Guard branch selection
+    on that distinction is a separate reading, not decided here. -/
+def certifiedEmptyVessel : Certified where
+  implementation := .nil
+  context := .factor
+  sign_round_trip := by native_decide
+  lean_round_trip := by native_decide
+  return_type := .range (.address .scalar)
+  return_type_eq := rfl
+  seat_type_eq := rfl
+
 end Lambek.Transpiler
