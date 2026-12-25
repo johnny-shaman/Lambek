@@ -124,4 +124,70 @@ theorem presentLen_void_element :
     presentLen (.cons .void (.cons (.num 7) .nil)) = 1 :=
   rfl
 
+/-- Result register at shape level: void is absent, every
+    other seat shape here has a result seat. -/
+def resultPresent : STree → Bool
+  | .void => false
+  | _ => true
+
+/-- The boundary descriptor preserves the result register:
+    length and continuity are read, present is not created
+    or erased by taking the boundary. -/
+theorem boundaryOf_preserves_result
+    (forward backward : Bool) (t : STree) :
+    boundaryPresent (boundaryOf forward backward t) =
+      resultPresent t := by
+  cases t <;> rfl
+
+/-- A descriptor whose result register is absent is the
+    absent descriptor itself. -/
+theorem absent_of_result_absent (d : Boundary)
+    (h : boundaryPresent d = false) :
+    d = .absent := by
+  cases d with
+  | absent => rfl
+  | present n f b => simp [boundaryPresent] at h
+
+/-- Forced form, result side: any boundary operator that
+    preserves the result register sends `!_` to absent.
+    A present length-zero descriptor would manufacture a
+    result from absence. -/
+theorem boundary_void_forced_by_result_preservation
+    (norm : STree → Boundary)
+    (h : ∀ t, boundaryPresent (norm t) = resultPresent t) :
+    norm .void = .absent :=
+  absent_of_result_absent (norm .void) (by rw [h]; rfl)
+
+/-- Forced form, adjacency side: the unique descriptor
+    that is a left identity for every adjacent descriptor
+    is absent. In particular no present descriptor, even
+    length zero, is that identity. -/
+theorem identity_forces_absent (d : Boundary)
+    (h : ∀ b, boundaryConcat d b = b) :
+    d = .absent := by
+  have h' := h .absent
+  cases d with
+  | absent => rfl
+  | present n f b => simp [boundaryConcat] at h'
+
+/-- Void drops out of an adjacent flow, so its boundary
+    descriptor is the adjacency identity; by uniqueness
+    that descriptor is absent and contributes length 0. -/
+theorem boundary_void_forced_by_adjacency_identity
+    (norm : STree → Boundary)
+    (h : ∀ b, boundaryConcat (norm .void) b = b) :
+    norm .void = .absent ∧ boundaryLength (norm .void) = 0 := by
+  have h_absent : norm .void = .absent :=
+    identity_forces_absent (norm .void) h
+  exact ⟨h_absent, by rw [h_absent]; rfl⟩
+
+/-- The empty-vessel descriptor is present length zero,
+    but it is not the adjacency identity over all
+    descriptors: concatenating it with absence stays
+    present. Empty vessel and void therefore remain
+    distinct at the descriptor level. -/
+theorem empty_descriptor_not_identity :
+    boundaryConcat (.present 0 true true) .absent ≠ .absent := by
+  simp [boundaryConcat]
+
 end Lambek.Transpiler
