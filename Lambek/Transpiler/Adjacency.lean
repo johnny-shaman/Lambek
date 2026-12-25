@@ -170,4 +170,33 @@ theorem argument_flow_is_adjacency (xs ys : STree) :
       = vesselLen xs + vesselLen ys :=
   vesselConcat_len xs ys
 
+/-- A mouth of arity `k` takes the first `k` fragments
+    of an argument flow; the rest is surplus that
+    carries up to the next mouth. The split is by seat
+    count, not by inspecting fragment contents. -/
+def mouthTake (k : Nat) (flow : List α) :
+    List α × List α :=
+  (flow.take k, flow.drop k)
+
+/-- Taking and carrying up loses nothing and reorders
+    nothing: the taken part followed by the surplus is
+    the original flow. -/
+theorem mouthTake_append (k : Nat) (flow : List α) :
+    (mouthTake k flow).1 ++ (mouthTake k flow).2 = flow :=
+  List.take_append_drop k flow
+
+/-- A single-argument mouth takes exactly one fragment
+    when the flow is nonempty, and the surplus is the
+    rest of the flow in order. -/
+theorem mouthTake_one (x : α) (rest : List α) :
+    mouthTake 1 (x :: rest) = ([x], rest) :=
+  rfl
+
+/-- An empty flow at a mouth takes nothing and carries
+    nothing up: the mouth is unfilled, which is the
+    absent case, not a filled seat with a default. -/
+theorem mouthTake_empty (k : Nat) :
+    mouthTake k ([] : List α) = ([], []) := by
+  simp [mouthTake]
+
 end Lambek.Transpiler
