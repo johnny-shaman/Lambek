@@ -96,15 +96,19 @@ theorem address_projection_of_scalar_absent (value : Int) :
 
 /-- A general return seat. The caller may receive absence,
     a scalar, text, a vessel of seats, a product of factor
-    seats, an address, or a function seat. Vessels and
-    products recurse, so nested polymorphic returns are
-    the same dispatch at each seat. -/
+    seats, a struct of named field seats, an address, or
+    a function seat. Vessels, products, and structs
+    recurse, so nested polymorphic returns are the same
+    dispatch at each seat. A struct's field names are
+    identifier pairs carrying the field seats; the struct
+    has no type name of its own. -/
 inductive Seat where
   | void
   | scalar (value : Int)
   | text (chars : List Nat)
   | vessel (elements : List Seat)
   | product (factors : List Seat)
+  | struct (fields : List (String × Seat))
   | address (place : Nat)
   | function (arity : Nat)
 
@@ -120,7 +124,7 @@ deriving DecidableEq
 
 /-- Registers of a general seat. Absence has no result.
     A scalar has value without address. Text, vessels,
-    and products have address and length. An address or
+    products, and structs have address and length. An address or
     function seat has address without a vessel length. -/
 def seatRegisters : Seat → SeatRegisters
   | .void => ⟨false, false, 0, false⟩
@@ -128,6 +132,7 @@ def seatRegisters : Seat → SeatRegisters
   | .text chars => ⟨false, true, chars.length, true⟩
   | .vessel elements => ⟨false, true, elements.length, true⟩
   | .product factors => ⟨false, true, factors.length, true⟩
+  | .struct fields => ⟨false, true, fields.length, true⟩
   | .address _ => ⟨false, true, 1, true⟩
   | .function _ => ⟨false, true, 1, true⟩
 
@@ -140,6 +145,7 @@ def dispatchSeat {α : Type} (s : Seat)
     (onText : List Nat → α)
     (onVessel : List Seat → α)
     (onProduct : List Seat → α)
+    (onStruct : List (String × Seat) → α)
     (onAddress : Nat → α)
     (onFunction : Nat → α) : α :=
   match s with
@@ -148,6 +154,7 @@ def dispatchSeat {α : Type} (s : Seat)
   | .text chars => onText chars
   | .vessel elements => onVessel elements
   | .product factors => onProduct factors
+  | .struct fields => onStruct fields
   | .address place => onAddress place
   | .function arity => onFunction arity
 
@@ -161,40 +168,48 @@ theorem dispatchSeat_cases {α : Type} (s : Seat)
     (onText : List Nat → α)
     (onVessel : List Seat → α)
     (onProduct : List Seat → α)
+    (onStruct : List (String × Seat) → α)
     (onAddress : Nat → α)
     (onFunction : Nat → α) :
     (∃ value, s = .scalar value
         ∧ dispatchSeat s onVoid onScalar onText onVessel
-            onProduct onAddress onFunction = onScalar value)
+            onProduct onStruct onAddress onFunction = onScalar value)
       ∨ (∃ chars, s = .text chars
         ∧ dispatchSeat s onVoid onScalar onText onVessel
-            onProduct onAddress onFunction = onText chars)
+            onProduct onStruct onAddress onFunction = onText chars)
       ∨ (∃ elements, s = .vessel elements
         ∧ dispatchSeat s onVoid onScalar onText onVessel
-            onProduct onAddress onFunction = onVessel elements)
+            onProduct onStruct onAddress onFunction = onVessel elements)
       ∨ (∃ factors, s = .product factors
         ∧ dispatchSeat s onVoid onScalar onText onVessel
-            onProduct onAddress onFunction = onProduct factors)
+            onProduct onStruct onAddress onFunction = onProduct factors)
+      ∨ (∃ fields, s = .struct fields
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onStruct onAddress onFunction = onStruct fields)
       ∨ (∃ place, s = .address place
         ∧ dispatchSeat s onVoid onScalar onText onVessel
-            onProduct onAddress onFunction = onAddress place)
+            onProduct onStruct onAddress onFunction = onAddress place)
       ∨ (∃ arity, s = .function arity
         ∧ dispatchSeat s onVoid onScalar onText onVessel
-            onProduct onAddress onFunction = onFunction arity)
+            onProduct onStruct onAddress onFunction = onFunction arity)
       ∨ (s = .void
         ∧ dispatchSeat s onVoid onScalar onText onVessel
-            onProduct onAddress onFunction = onVoid) := by
+            onProduct onStruct onAddress onFunction = onVoid) := by
   cases s with
-  | void => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))))
+  | void =>
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))))
   | scalar value => exact Or.inl ⟨value, rfl, rfl⟩
   | text chars => exact Or.inr (Or.inl ⟨chars, rfl, rfl⟩)
   | vessel elements => exact Or.inr (Or.inr (Or.inl ⟨elements, rfl, rfl⟩))
   | product factors =>
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨factors, rfl, rfl⟩)))
+  | struct fields =>
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨fields, rfl, rfl⟩))))
   | address place =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨place, rfl, rfl⟩))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨place, rfl, rfl⟩)))))
   | function arity =>
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨arity, rfl, rfl⟩)))))
+      exact Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨arity, rfl, rfl⟩))))))
 
 /-- Dispatch is natural in the caller's result type.
     Post-composing every continuation with the same map
@@ -207,13 +222,14 @@ theorem dispatchSeat_natural {α β : Type} (g : α → β) (s : Seat)
     (onText : List Nat → α)
     (onVessel : List Seat → α)
     (onProduct : List Seat → α)
+    (onStruct : List (String × Seat) → α)
     (onAddress : Nat → α)
     (onFunction : Nat → α) :
     g (dispatchSeat s onVoid onScalar onText onVessel
-        onProduct onAddress onFunction)
+        onProduct onStruct onAddress onFunction)
       = dispatchSeat s (g onVoid) (g ∘ onScalar) (g ∘ onText)
-          (g ∘ onVessel) (g ∘ onProduct) (g ∘ onAddress)
-          (g ∘ onFunction) := by
+          (g ∘ onVessel) (g ∘ onProduct) (g ∘ onStruct)
+          (g ∘ onAddress) (g ∘ onFunction) := by
   cases s <;> rfl
 
 /-- Absence is the only seat with no result register.
@@ -242,11 +258,12 @@ def dispatchVessel {α : Type} (elements : List Seat)
     (onText : List Nat → α)
     (onVessel : List Seat → α)
     (onProduct : List Seat → α)
+    (onStruct : List (String × Seat) → α)
     (onAddress : Nat → α)
     (onFunction : Nat → α) : List α :=
   elements.map fun s =>
     dispatchSeat s onVoid onScalar onText onVessel
-      onProduct onAddress onFunction
+      onProduct onStruct onAddress onFunction
 
 /-- The nested dispatch has one result per element seat,
     whatever forms the elements take. -/
@@ -256,10 +273,60 @@ theorem dispatchVessel_length {α : Type} (elements : List Seat)
     (onText : List Nat → α)
     (onVessel : List Seat → α)
     (onProduct : List Seat → α)
+    (onStruct : List (String × Seat) → α)
     (onAddress : Nat → α)
     (onFunction : Nat → α) :
     (dispatchVessel elements onVoid onScalar onText onVessel
-      onProduct onAddress onFunction).length = elements.length := by
+      onProduct onStruct onAddress onFunction).length = elements.length := by
   simp [dispatchVessel]
+
+/-- Field projection of a struct seat by key name. The
+    first field with the key wins. A missing key is
+    absent, which is the `!_` fallthrough of a name get,
+    not a reinterpretation of another field. -/
+def lookupField : List (String × Seat) → String → Option Seat
+  | [], _ => none
+  | (name, seat) :: rest, key =>
+      if name = key then some seat else lookupField rest key
+
+/-- A field present in the struct projects to its seat. -/
+theorem lookupField_present (key : String) (seat : Seat)
+    (rest : List (String × Seat)) :
+    lookupField ((key, seat) :: rest) key = some seat := by
+  simp [lookupField]
+
+/-- A key absent from every field projects to absence.
+    The caller falls through to the next continuation
+    instead of reading a neighbouring field. -/
+theorem lookupField_absent (fields : List (String × Seat))
+    (key : String)
+    (h : ∀ name seat, (name, seat) ∈ fields → name ≠ key) :
+    lookupField fields key = none := by
+  induction fields with
+  | nil => rfl
+  | cons head rest ih =>
+      obtain ⟨name, seat⟩ := head
+      simp only [lookupField]
+      rw [if_neg (h name seat (by simp))]
+      exact ih (fun n s hm => h n s (by simp [hm]))
+
+/-- Struct dispatch selects the struct continuation, and
+    field seats inside it dispatch by the same seat
+    rules. The struct form is part of the polymorphic
+    return, not a separate mechanism. -/
+theorem dispatch_struct {α : Type}
+    (fields : List (String × Seat))
+    (onVoid : α)
+    (onScalar : Int → α)
+    (onText : List Nat → α)
+    (onVessel : List Seat → α)
+    (onProduct : List Seat → α)
+    (onStruct : List (String × Seat) → α)
+    (onAddress : Nat → α)
+    (onFunction : Nat → α) :
+    dispatchSeat (.struct fields) onVoid onScalar onText
+        onVessel onProduct onStruct onAddress onFunction
+      = onStruct fields :=
+  rfl
 
 end Lambek.Transpiler
