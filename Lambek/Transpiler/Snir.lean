@@ -58,6 +58,7 @@ inductive Word where
   | concat
   | select
   | apply
+  | foldAdd
 
 /-- The seat effect of a word, as seats taken and the
     seat left. This is the pin: an asserted word's
@@ -68,6 +69,7 @@ def wordEffect : Word → Nat × Nat
   | .concat => (2, 1)
   | .select => (3, 1)
   | .apply => (2, 1)
+  | .foldAdd => (1, 1)
 
 /-- Execute one word on a seat stack. A word whose
     seats are not there leaves absence, never a
@@ -84,6 +86,8 @@ def execWord : Word → List Seat → List Seat
       (match f with
        | .function _ => x
        | _ => .void) :: stack
+  | .foldAdd, .vessel elements :: stack =>
+      elements.foldl seatAdd .void :: stack
   | _, stack => .void :: stack
 
 /-- Execute a word sequence, left to right. -/
@@ -190,6 +194,37 @@ def certifySnir (env : String → Seat) (t : STree) :
   words := compileWords env t
   words_eq := rfl
   agrees := fun stack => compile_exec env t stack
+
+/-- The operator and the fold are different words with
+    different seats. `+` takes two scalar seats and
+    leaves one; `[+]` takes one vessel seat, however
+    long, and leaves one scalar seat. Ordinary Forth
+    cannot write the second, because its stack has no
+    vessel seat to fold over. -/
+theorem add_foldAdd_seats_differ :
+    wordEffect .add ≠ wordEffect .foldAdd := by
+  decide
+
+/-- The distinction in execution: five pushed scalars
+    and `+` leave the first three untouched, while the
+    same five as one vessel and `[+]` fold to the sum. -/
+theorem operator_vs_fold :
+    execWords [.push (.scalar 1), .push (.scalar 2),
+        .push (.scalar 3), .push (.scalar 4),
+        .push (.scalar 5), .add] []
+      = [.scalar 9, .scalar 3, .scalar 2, .scalar 1]
+    ∧ execWords [.push (.vessel [.scalar 1, .scalar 2,
+        .scalar 3, .scalar 4, .scalar 5]), .foldAdd] []
+      = [.scalar 15] := by
+  constructor <;> rfl
+
+/-- Folding an empty vessel is absence, and absent
+    elements drop out of the fold: survival inside the
+    fold is the same law as survival at the operator. -/
+theorem foldAdd_empty_absent :
+    execWords [.push (.vessel []), .foldAdd] []
+      = [.void] :=
+  rfl
 
 /-- The open remainder, named. Compilation and
     execution agree for every tree; what remains open
