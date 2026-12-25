@@ -373,4 +373,39 @@ theorem address_not_range_adjacency
           = xs.length + ys.length :=
   ⟨addressAdjacency_length a b, rangeSeat_adjacency_length xs ys⟩
 
+/-- Get by index from a seat. Only a vessel or text seat
+    has elements to get; every other seat shape projects
+    absent, so the continuation falls through instead of
+    reinterpreting the seat's bits as elements. -/
+def getIndex : Seat → Nat → Option Seat
+  | .vessel elements, i => elements[i]?
+  | .text chars, i => chars[i]?.map (fun c => .scalar (Int.ofNat c))
+  | _, _ => none
+
+/-- Get from a scalar seat is absent: a scalar has no
+    elements, and its value is not an element list. -/
+theorem getIndex_scalar_absent (v : Int) (i : Nat) :
+    getIndex (.scalar v) i = none :=
+  rfl
+
+/-- Get from an absent seat is absent. -/
+theorem getIndex_void_absent (i : Nat) :
+    getIndex .void i = none :=
+  rfl
+
+/-- Get from an address seat is absent until the address
+    passes through the sequence seat: the address points
+    at a range, it is not the range. -/
+theorem getIndex_address_absent (a i : Nat) :
+    getIndex (.address a) i = none :=
+  rfl
+
+/-- Get past the end of a vessel is absent, not a
+    wrapped or clamped element. -/
+theorem getIndex_vessel_past_end
+    (elements : List Seat) (i : Nat)
+    (h : elements.length ≤ i) :
+    getIndex (.vessel elements) i = none := by
+  simp [getIndex, List.getElem?_eq_none h]
+
 end Lambek.Transpiler
