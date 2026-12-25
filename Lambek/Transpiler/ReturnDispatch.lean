@@ -329,4 +329,48 @@ theorem dispatch_struct {α : Type}
       = onStruct fields :=
   rfl
 
+/-- Adjacency of two address seats. An address is a
+    single seat pointing at a range; it is not itself
+    the range. Two adjacent addresses therefore form a
+    vessel of two address elements. They do not melt
+    into the concatenation of the ranges they point at. -/
+def addressAdjacency (a b : Nat) : Seat :=
+  .vessel [.address a, .address b]
+
+/-- The address vessel has length two, whatever lengths
+    the pointed-at ranges have. Adjacency concatenation
+    applies to range seats, and an address seat becomes
+    a range seat only by passing through the sequence
+    seat, written `[~a]` in Sign surface form. -/
+theorem addressAdjacency_length (a b : Nat) :
+    (seatRegisters (addressAdjacency a b)).length = 2 :=
+  rfl
+
+/-- Passing an address through the sequence seat gives
+    the range seat of its elements. Only then does
+    adjacency concatenate elementwise. -/
+def rangeSeatOf (elements : List Seat) : Seat :=
+  .vessel elements
+
+/-- Adjacency of two range seats concatenates their
+    elements, and lengths add. This is the melting that
+    address seats do not do on their own. -/
+theorem rangeSeat_adjacency_length
+    (xs ys : List Seat) :
+    (seatRegisters (.vessel (xs ++ ys))).length
+      = xs.length + ys.length := by
+  simp [seatRegisters]
+
+/-- The distinction in one statement: address adjacency
+    keeps two address elements, while range adjacency
+    adds element lengths. A get or address seat must
+    pass through the sequence seat before it can take
+    part in adjacency concatenation as a range. -/
+theorem address_not_range_adjacency
+    (a b : Nat) (xs ys : List Seat) :
+    (seatRegisters (addressAdjacency a b)).length = 2
+      ∧ (seatRegisters (.vessel (xs ++ ys))).length
+          = xs.length + ys.length :=
+  ⟨addressAdjacency_length a b, rangeSeat_adjacency_length xs ys⟩
+
 end Lambek.Transpiler
