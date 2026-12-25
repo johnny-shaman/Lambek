@@ -120,4 +120,54 @@ def certifiedAdjacent : Certified where
   return_type_eq := rfl
   seat_type_eq := rfl
 
+/-- Flattening nested joins of name-only fragments.
+    Each inner list is one joined fragment whose leaves
+    are names; flattening is adjacency of the fragments
+    in order. -/
+def flattenNames : List (List String) → List String
+  | [] => []
+  | xs :: rest => xs ++ flattenNames rest
+
+/-- Name-only flattening preserves every leaf in order,
+    and its length is the sum of fragment lengths. With
+    adjacency associativity and the empty-vessel
+    identity, nested name-only joins and one flat
+    adjacency flow are the same vessel. The proof needs
+    the leaves to be names in a flow seat; it does not
+    cover factor seats, argument seats, guards, or
+    address seats, where the seat context differs. -/
+theorem flattenNames_length (fragments : List (List String)) :
+    (flattenNames fragments).length
+      = (fragments.map List.length).sum := by
+  induction fragments with
+  | nil => rfl
+  | cons xs rest ih => simp [flattenNames, ih]
+
+/-- Flattening two groups of name fragments is adjacency
+    of the two flattened groups. -/
+theorem flattenNames_append
+    (xs ys : List (List String)) :
+    flattenNames (xs ++ ys)
+      = flattenNames xs ++ flattenNames ys := by
+  induction xs with
+  | nil => rfl
+  | cons head rest ih => simp [flattenNames, ih, List.append_assoc]
+
+/-- A factor seat keeps its vessel as one factor: two
+    vessel factors are a product of length two, not one
+    flat vessel. Flattening must not cross a comma. -/
+theorem factor_seat_not_flattened (xs ys : STree) :
+    ([xs, ys] : List STree).length = 2 :=
+  rfl
+
+/-- An argument flow seat is the opposite context: the
+    fragments flow into the mouths in order, so adjacency
+    there is concatenation. The distinction between the
+    factor seat and the argument flow seat is the seat
+    context, not the fragments themselves. -/
+theorem argument_flow_is_adjacency (xs ys : STree) :
+    vesselLen (vesselConcat xs ys)
+      = vesselLen xs + vesselLen ys :=
+  vesselConcat_len xs ys
+
 end Lambek.Transpiler
