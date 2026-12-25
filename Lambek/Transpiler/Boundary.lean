@@ -190,4 +190,72 @@ theorem empty_descriptor_not_identity :
     boundaryConcat (.present 0 true true) .absent ≠ .absent := by
   simp [boundaryConcat]
 
+/-- Nested vessel seat: `[[1 2] 3]`, also the data of a
+    comma factor form `([1 2], 3)`. The row vessel stands
+    as one element/factor, so boundary length is two. -/
+theorem boundary_nested_length (forward backward : Bool) :
+    boundaryLength
+        (boundaryOf forward backward
+          (.cons
+            (.cons (.num 1) (.cons (.num 2) .nil))
+            (.cons (.num 3) .nil))) = 2 :=
+  rfl
+
+/-- Flat vessel seat: `[1 2 3]`. Boundary length is three. -/
+theorem boundary_flat_length (forward backward : Bool) :
+    boundaryLength
+        (boundaryOf forward backward
+          (.cons (.num 1)
+            (.cons (.num 2) (.cons (.num 3) .nil)))) = 3 :=
+  rfl
+
+/-- Adjacency in a flow is a different seat: `[1 2]`
+    adjacent to singleton `[3]` concatenates flat, with
+    length three. Flattening belongs to the flow seat,
+    not to equality. -/
+theorem adjacency_flow_flattens_to_three :
+    vesselConcat
+        (.cons (.num 1) (.cons (.num 2) .nil))
+        (.cons (.num 3) .nil)
+      = .cons (.num 1)
+          (.cons (.num 2) (.cons (.num 3) .nil)) ∧
+      vesselLen
+        (vesselConcat
+          (.cons (.num 1) (.cons (.num 2) .nil))
+          (.cons (.num 3) .nil)) = 3 :=
+  ⟨rfl, rfl⟩
+
+/-- Comma factors keep multidimensional rows: two factors,
+    whether the row is written with brackets or as a plain
+    factor flow `1 2, 3 4` at the factor seat. -/
+theorem comma_rows_two_factors :
+    ([.cons (.num 1) (.cons (.num 2) .nil),
+      .cons (.num 3) (.cons (.num 4) .nil)] : List STree).length = 2 :=
+  rfl
+
+/-- Equality necessity check. Deep data equality must be a
+    congruence for boundary length (and likewise length
+    and get): equal data cannot have boundary lengths two
+    and three. Therefore nested/factor data `[[1 2] 3]`
+    cannot be deep-equal to flat data `[1 2 3]`; the
+    `!_` answer is forced by the seat distinction, not
+    by an extra vessel-identity rule in equality.
+    Abolishing it while keeping nested length two and
+    flat length three would break congruence. -/
+theorem equality_congruence_forces_nested_ne_flat
+    (eq : STree → STree → Bool) (forward backward : Bool)
+    (h : ∀ a b, eq a b = true →
+      boundaryLength (boundaryOf forward backward a) =
+        boundaryLength (boundaryOf forward backward b)) :
+    eq
+        (.cons
+          (.cons (.num 1) (.cons (.num 2) .nil))
+          (.cons (.num 3) .nil))
+        (.cons (.num 1)
+          (.cons (.num 2) (.cons (.num 3) .nil))) ≠ true := by
+  intro heq
+  have hlen := h _ _ heq
+  rw [boundary_nested_length, boundary_flat_length] at hlen
+  omega
+
 end Lambek.Transpiler
