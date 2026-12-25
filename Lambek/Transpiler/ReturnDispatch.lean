@@ -94,4 +94,172 @@ theorem address_projection_of_scalar_absent (value : Int) :
     addressPresent (.scalar value) = false :=
   rfl
 
+/-- A general return seat. The caller may receive absence,
+    a scalar, text, a vessel of seats, a product of factor
+    seats, an address, or a function seat. Vessels and
+    products recurse, so nested polymorphic returns are
+    the same dispatch at each seat. -/
+inductive Seat where
+  | void
+  | scalar (value : Int)
+  | text (chars : List Nat)
+  | vessel (elements : List Seat)
+  | product (factors : List Seat)
+  | address (place : Nat)
+  | function (arity : Nat)
+
+/-- The present pattern of a general seat, as the four
+    registers value, address, length, and result. Length
+    is carried as a number, the other three as presence. -/
+structure SeatRegisters where
+  valuePresent : Bool
+  addressPresent : Bool
+  length : Nat
+  resultPresent : Bool
+deriving DecidableEq
+
+/-- Registers of a general seat. Absence has no result.
+    A scalar has value without address. Text, vessels,
+    and products have address and length. An address or
+    function seat has address without a vessel length. -/
+def seatRegisters : Seat → SeatRegisters
+  | .void => ⟨false, false, 0, false⟩
+  | .scalar _ => ⟨true, false, 1, true⟩
+  | .text chars => ⟨false, true, chars.length, true⟩
+  | .vessel elements => ⟨false, true, elements.length, true⟩
+  | .product factors => ⟨false, true, factors.length, true⟩
+  | .address _ => ⟨false, true, 1, true⟩
+  | .function _ => ⟨false, true, 1, true⟩
+
+/-- Dispatch a general seat to one continuation per seat
+    form. The result type is polymorphic: the same seat
+    dispatch serves every caller continuation type. -/
+def dispatchSeat {α : Type} (s : Seat)
+    (onVoid : α)
+    (onScalar : Int → α)
+    (onText : List Nat → α)
+    (onVessel : List Seat → α)
+    (onProduct : List Seat → α)
+    (onAddress : Nat → α)
+    (onFunction : Nat → α) : α :=
+  match s with
+  | .void => onVoid
+  | .scalar value => onScalar value
+  | .text chars => onText chars
+  | .vessel elements => onVessel elements
+  | .product factors => onProduct factors
+  | .address place => onAddress place
+  | .function arity => onFunction arity
+
+/-- Every general seat selects exactly its own
+    continuation. This is exhaustiveness and disjointness
+    for the finite seat forms, stated without inspecting
+    the contents beyond the seat. -/
+theorem dispatchSeat_cases {α : Type} (s : Seat)
+    (onVoid : α)
+    (onScalar : Int → α)
+    (onText : List Nat → α)
+    (onVessel : List Seat → α)
+    (onProduct : List Seat → α)
+    (onAddress : Nat → α)
+    (onFunction : Nat → α) :
+    (∃ value, s = .scalar value
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onAddress onFunction = onScalar value)
+      ∨ (∃ chars, s = .text chars
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onAddress onFunction = onText chars)
+      ∨ (∃ elements, s = .vessel elements
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onAddress onFunction = onVessel elements)
+      ∨ (∃ factors, s = .product factors
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onAddress onFunction = onProduct factors)
+      ∨ (∃ place, s = .address place
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onAddress onFunction = onAddress place)
+      ∨ (∃ arity, s = .function arity
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onAddress onFunction = onFunction arity)
+      ∨ (s = .void
+        ∧ dispatchSeat s onVoid onScalar onText onVessel
+            onProduct onAddress onFunction = onVoid) := by
+  cases s with
+  | void => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))))
+  | scalar value => exact Or.inl ⟨value, rfl, rfl⟩
+  | text chars => exact Or.inr (Or.inl ⟨chars, rfl, rfl⟩)
+  | vessel elements => exact Or.inr (Or.inr (Or.inl ⟨elements, rfl, rfl⟩))
+  | product factors =>
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨factors, rfl, rfl⟩)))
+  | address place =>
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨place, rfl, rfl⟩))))
+  | function arity =>
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨arity, rfl, rfl⟩)))))
+
+/-- Dispatch is natural in the caller's result type.
+    Post-composing every continuation with the same map
+    is the same as mapping after dispatch. The seat
+    choice does not depend on the result type, which is
+    the polymorphic part of the proof. -/
+theorem dispatchSeat_natural {α β : Type} (g : α → β) (s : Seat)
+    (onVoid : α)
+    (onScalar : Int → α)
+    (onText : List Nat → α)
+    (onVessel : List Seat → α)
+    (onProduct : List Seat → α)
+    (onAddress : Nat → α)
+    (onFunction : Nat → α) :
+    g (dispatchSeat s onVoid onScalar onText onVessel
+        onProduct onAddress onFunction)
+      = dispatchSeat s (g onVoid) (g ∘ onScalar) (g ∘ onText)
+          (g ∘ onVessel) (g ∘ onProduct) (g ∘ onAddress)
+          (g ∘ onFunction) := by
+  cases s <;> rfl
+
+/-- Absence is the only seat with no result register.
+    Every present seat, whatever its form, has a result. -/
+theorem result_absent_iff_void (s : Seat) :
+    (seatRegisters s).resultPresent = false ↔ s = .void := by
+  cases s <;> simp [seatRegisters]
+
+/-- A scalar seat is the only seat with value present
+    and address absent. Text and vessels do not enter
+    the scalar continuation by length coincidence. -/
+theorem scalar_registers_iff (s : Seat) :
+    ((seatRegisters s).valuePresent = true
+        ∧ (seatRegisters s).addressPresent = false)
+      ↔ ∃ value, s = .scalar value := by
+  cases s <;> simp [seatRegisters]
+
+/-- Nested seats dispatch recursively: a vessel whose
+    elements are themselves polymorphic seats is handled
+    by mapping the same dispatch over the elements. The
+    outer seat choice and each inner seat choice are
+    independent present decisions. -/
+def dispatchVessel {α : Type} (elements : List Seat)
+    (onVoid : α)
+    (onScalar : Int → α)
+    (onText : List Nat → α)
+    (onVessel : List Seat → α)
+    (onProduct : List Seat → α)
+    (onAddress : Nat → α)
+    (onFunction : Nat → α) : List α :=
+  elements.map fun s =>
+    dispatchSeat s onVoid onScalar onText onVessel
+      onProduct onAddress onFunction
+
+/-- The nested dispatch has one result per element seat,
+    whatever forms the elements take. -/
+theorem dispatchVessel_length {α : Type} (elements : List Seat)
+    (onVoid : α)
+    (onScalar : Int → α)
+    (onText : List Nat → α)
+    (onVessel : List Seat → α)
+    (onProduct : List Seat → α)
+    (onAddress : Nat → α)
+    (onFunction : Nat → α) :
+    (dispatchVessel elements onVoid onScalar onText onVessel
+      onProduct onAddress onFunction).length = elements.length := by
+  simp [dispatchVessel]
+
 end Lambek.Transpiler
