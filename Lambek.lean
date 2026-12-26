@@ -293,6 +293,7 @@ import Lambek.Transpiler.Adjacency
 import Lambek.Transpiler.Boundary
 import Lambek.Transpiler.ReturnDispatch
 import Lambek.Transpiler.Snir
+import Lambek.Transpiler.Aarch64
 import Lambek.Lean2Sign.ThirtySecondSlice
 import Lambek.Lean2Sign.ThirtyThirdSlice
 import Lambek.Lean2Sign.ThirtyFourthSlice
