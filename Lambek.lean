@@ -380,3 +380,5 @@ import Lambek.Library.CommonMeadow
 import Lambek.Library.Knot
 import Lambek.Library.Q
 import Lambek.Library.Q2F
+
+import Lambek.Transpiler.WordSet
