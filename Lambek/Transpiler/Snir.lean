@@ -226,10 +226,50 @@ theorem foldAdd_empty_absent :
       = [.void] :=
   rfl
 
-/-- The open remainder, named. Compilation and
-    execution agree for every tree; what remains open
-    is which seat an unasserted name or a dynamic key
-    supplies at run time. -/
+/-- Evasion tests, after the Systrum procedure: freeze
+    the proposition, then try to slip a wrong word
+    sequence past it. A sequence that satisfies the
+    proposition's conclusion for a tree it does not
+    compile is a flaw in the proposition, not in the
+    implementation. Each evasion below must fail: the
+    shifted-seat sequence, the present-dropped
+    sequence, the swapped-branch sequence, and the
+    fold-for-operator sequence do not leave the seat
+    the tree evaluates to. -/
+theorem evasion_shifted_seat_fails :
+    execWords [.push (.scalar 2), .push (.scalar 1),
+        .concat] []
+      ≠ [evalSeat (fun _ => .void)
+          (.cons (.num 1) (.num 2))] := by
+  intro h; cases h
+
+theorem evasion_present_dropped_fails :
+    execWords [.push .void, .push (.scalar 2), .add] []
+      ≠ [evalSeat (fun _ => .void)
+          (.bin "+" (.num 1) (.num 2))] := by
+  intro h; cases h
+
+theorem evasion_swapped_branch_fails :
+    execWords [.push (.scalar 1), .push (.scalar 20),
+        .push (.scalar 10), .select] []
+      ≠ [evalSeat (fun _ => .void)
+          (.guard (.num 1) (.num 10) (.num 20))] := by
+  intro h; cases h
+
+theorem evasion_fold_for_operator_fails :
+    execWords [.push (.vessel [.scalar 1, .scalar 2]),
+        .foldAdd] []
+      ≠ [evalSeat (fun _ => .void)
+          (.cons (.num 1) (.num 2))] := by
+  intro h; cases h
+
+/-- The open remainder, named, after evasion testing.
+    Compilation and execution agree for every tree,
+    and the evasion sequences above do not slip past
+    the proposition; what remains open is which seat
+    an unasserted name or a dynamic key supplies at
+    run time, and whether the word set covers the
+    real SNIR vocabulary. -/
 def snirOpenLedger : List String :=
   ["return-shape-open", "struct-key-dynamic",
    "snir-word-set-complete"]
