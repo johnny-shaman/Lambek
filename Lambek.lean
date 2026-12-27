@@ -382,3 +382,5 @@ import Lambek.Library.Q
 import Lambek.Library.Q2F
 
 import Lambek.Transpiler.WordSet
+
+import Lambek.Transpiler.ZeroRing
