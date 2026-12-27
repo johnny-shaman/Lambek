@@ -133,4 +133,38 @@ theorem quiet_zero_ne_quiet_one :
   simp [quietZero, quietOne]
 
 
+/-- Lemma (Shinichi, 2026-12-27): on the diagonal / product
+side, `!_` carries 1, the terminal unit; on the multiplication
+side, `!_` carries 0, the annihilator.  The comma-category side
+lays morphisms side by side and matches the product seat; the
+slice side is context over a seat, where multiplicative
+absorption acts.  The seat kind chooses the unit. -/
+inductive SeatKind where
+  | diagonalProduct
+  | multiplication
+deriving DecidableEq, Repr
+
+def unitOf : SeatKind -> Int
+  | .diagonalProduct => 1
+  | .multiplication => 0
+
+theorem lemma_diagonal_one :
+    unitOf .diagonalProduct = 1 := rfl
+
+theorem lemma_multiplication_zero :
+    unitOf .multiplication = 0 := rfl
+
+theorem lemma_units_differ :
+    unitOf .diagonalProduct ≠ unitOf .multiplication := by
+  simp [unitOf]
+
+/-- The lemma in seat form: absence read through the diagonal
+seat is the quiet one; absence read through the multiplication
+seat is the quiet zero. -/
+theorem lemma_seat_units :
+    quietOne .absent = unitOf .diagonalProduct ∧
+    quietZero .absent = unitOf .multiplication := by
+  simp [quietOne, quietZero, unitOf]
+
+
 end Lambek.Transpiler.ZeroRing
