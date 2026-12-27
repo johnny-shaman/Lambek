@@ -101,4 +101,36 @@ def zeroRingOpenLedger : List String :=
   ["quiet-zero-undecided-seat", "pointer-base-unpinned",
    "offset-out-of-range", "address-times-address"]
 
+/-- When `!_` may quietly be 1: the empty product.  A fold over
+an absent vessel, or a multiplicative seat with no factor
+present, leaves the multiplicative identity.  The guarantee is
+that the seat is a product seat whose absence means "no
+factor", decided by the result register; then `!_` is 1, the
+unit of multiplication, dual to the quiet zero.  Where absence
+means "no value" in an additive or open seat, reading it as 1
+would be a silent wrong answer. -/
+def quietOne : NumSeat -> Int
+  | .present v => v
+  | .absent => 1
+
+theorem absent_mul_identity_quiet_one (a : NumSeat) :
+    quietOne .absent * quietOne a = quietOne a := by
+  simp [quietOne]
+
+theorem quiet_one_distributivity (a b c : NumSeat) :
+    quietOne a * (quietOne b + quietOne c)
+      = quietOne a * quietOne b + quietOne a * quietOne c := by
+  exact Int.mul_add _ _ _
+
+/-- The two quiet readings differ exactly at absence: zero for
+the additive seat, one for the product seat.  The seat kind,
+decided by the result register, chooses which unit `!_`
+carries.  This is the inter-universal unit seen from inside
+one universe: initial object on the additive side, terminal
+object on the product side. -/
+theorem quiet_zero_ne_quiet_one :
+    quietZero .absent ≠ quietOne .absent := by
+  simp [quietZero, quietOne]
+
+
 end Lambek.Transpiler.ZeroRing
