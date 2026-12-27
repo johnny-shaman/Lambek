@@ -167,4 +167,43 @@ theorem lemma_seat_units :
   simp [quietOne, quietZero, unitOf]
 
 
+/-- The negation of the unit law is the unit element, and the
+negation of the unit element is the unit law (Shinichi,
+2026-12-27).  In seat form: absence is defined by the failure
+of presence; the unit element is exactly the seat where the
+unit law is stated by negation.  Concretely, for integers the
+additive unit is the unique element whose negation law holds
+for every value, and stating that law for a candidate element
+is equivalent to the candidate being the unit. -/
+theorem unit_law_iff_unit (e : Int) :
+    (∀ a : Int, e + a = a) ↔ e = 0 := by
+  constructor
+  · intro h
+    have := h 0
+    simpa using this
+  · intro h a
+    simp [h]
+
+theorem mul_unit_law_iff_unit (e : Int) :
+    (∀ a : Int, e * a = a) ↔ e = 1 := by
+  constructor
+  · intro h
+    have := h 1
+    simpa using this
+  · intro h a
+    simp [h]
+
+/-- Negation form: if the unit law fails for a candidate, the
+candidate is not the unit; if the candidate is not the unit,
+the unit law fails somewhere.  The unit element and the unit
+law are each other's negation boundary. -/
+theorem not_unit_law_iff_not_unit (e : Int) :
+    (¬ ∀ a : Int, e + a = a) ↔ e ≠ 0 := by
+  rw [unit_law_iff_unit]
+
+theorem not_mul_unit_law_iff_not_unit (e : Int) :
+    (¬ ∀ a : Int, e * a = a) ↔ e ≠ 1 := by
+  rw [mul_unit_law_iff_unit]
+
+
 end Lambek.Transpiler.ZeroRing
