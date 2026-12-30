@@ -263,6 +263,42 @@ theorem evasion_fold_for_operator_fails :
           (.cons (.num 1) (.num 2))] := by
   intro h; cases h
 
+/-- Branch void does not fall through. When the
+    condition seat is present, the selected branch is
+    the result even when its value is absent: a
+    selected branch answering `!_` is a settled
+    result, not an unselected branch. Falling through
+    belongs to the condition being absent, and the
+    two must not be merged, or an error such as a
+    division by zero silently becomes the next
+    branch's value. The witness of selection and the
+    present of the result are separate seat effects. -/
+theorem branch_void_no_fallthrough
+    (env : String → Seat) (c a b : STree)
+    (hc : evalSeat env c ≠ .void)
+    (ha : evalSeat env a = .void) :
+    evalSeat env (.guard c a b) = .void := by
+  simp only [evalSeat]
+  cases h : evalSeat env c <;> simp_all
+
+/-- The concrete pin: a present condition selecting
+    an absent branch answers absence, never the
+    fallthrough value. -/
+theorem branch_void_pin :
+    evalSeat (fun _ => .void)
+        (.guard (.num 1) .void (.num 7))
+      = .void :=
+  rfl
+
+/-- Evasion: a word sequence that falls through from
+    a selected absent branch to the next value does
+    not satisfy the proposition for the guard tree. -/
+theorem evasion_branch_void_fallthrough_fails :
+    execWords [.push (.scalar 7)] []
+      ≠ [evalSeat (fun _ => .void)
+          (.guard (.num 1) .void (.num 7))] := by
+  intro h; cases h
+
 /-- The open remainder, named, after evasion testing.
     Compilation and execution agree for every tree,
     and the evasion sequences above do not slip past
