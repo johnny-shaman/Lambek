@@ -299,6 +299,18 @@ theorem evasion_branch_void_fallthrough_fails :
           (.guard (.num 1) .void (.num 7))] := by
   intro h; cases h
 
+/-- Comparison in variable terms: for every pair, a
+    holding comparison answers the right operand and
+    a failing one answers absence. Concrete pins by
+    `rfl` do not state this; the variable form is the
+    proposition. -/
+theorem ltSign_variable (a b : Int) :
+    (a < b → ltSign a b = Value.val b)
+      ∧ (¬ a < b → ltSign a b = Value.void) := by
+  constructor
+  · intro h; simp [ltSign, h]
+  · intro h; simp [ltSign, h]
+
 /-- The open remainder, named, after evasion testing.
     Compilation and execution agree for every tree,
     and the evasion sequences above do not slip past
